@@ -2,12 +2,13 @@ import type { briefDocument } from '../core/briefDocument'
 import type { Partners } from '../core/adapters'
 
 type ExportBrief = Parameters<Partners['markdownExport']>[0]
-/** Append saved approval and test-result information from the same ivory brief model.
+/** Use the same title, approval status and test results as the saved ivory brief.
  * Do not mutate the authoritative VerifiedBrief or infer passing tests from approval.
  */
 export function savedExportBrief(data: ExportBrief, paper: ReturnType<typeof briefDocument>): ExportBrief {
   return {
     ...data,
+    title: paper.title + ' · ' + paper.status,
     sections: {
       ...data.sections,
       'Saved brief status': paper.status,

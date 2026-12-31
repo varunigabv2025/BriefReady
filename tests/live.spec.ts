@@ -686,3 +686,93 @@ test('partner criterion approval is saved separately and rollback restores the p
   await expect(requestApproval).toBeVisible()
   await expect(p.getByText('Recorded as user-approved.', {exact: true})).toHaveCount(0)
 })
+
+test('industry suggestions keep excluded prices out of the active content decision', async ({ page: p }) => {
+  const button = (name: string) => p.getByRole('button', { name, exact: true })
+  await p.goto(startUrl)
+  await button('Start a project brief').click()
+  await p.getByPlaceholder('Project name').fill('Harbor Restaurant Website')
+  await p.getByLabel('Client request', { exact: true }).fill(
+    'Build a restaurant website. Who will provide and maintain the menu, prices and food photographs? No prices on the website. Our maximum budget is ₹30,000.',
+  )
+  await button('Analyze request').click()
+  await button('3 Questions').click()
+  await expect(p.getByLabel('Industry context').locator('option:checked')).toHaveText('Auto · restaurant')
+  const decision = p.getByRole('heading', { name: 'Who supplies the photographs and content?' })
+  if (!(await decision.isVisible())) await button('Skip for now ›').click()
+  await expect(decision).toBeVisible()
+  await expect(p.getByText('Industry wording suggestion', { exact: true })).toHaveCount(0)
+  if (process.env.MAINTAINER_SHOTS) await p.screenshot({ path: process.env.MAINTAINER_SHOTS + '/01-Scoped-industry-question.jpg' })
+  await button('Preview client message').click()
+  const draft = p.getByLabel('Client message preview')
+  await expect(draft).toHaveValue(/Who supplies the photographs and content\?/)
+  await expect(draft).not.toHaveValue(/provide and maintain the menu, prices/)
+})
+
+test('approved Markdown and plain text downloads agree with the ivory brief', async ({ page: p }) => {
+  const button = (name: string) => p.getByRole('button', { name, exact: true })
+  await p.goto(startUrl)
+  await button('Start a project brief').click()
+  await p.getByPlaceholder('Project name').fill('Independent Portal Review')
+  await p.getByLabel('Client request', { exact: true }).fill(
+    'Build a client portal. Our budget is $500. Launch January 10.',
+  )
+  await button('Analyze request').click()
+  await button('4 Brief').click()
+  p.once('dialog', dialog => dialog.accept())
+  await button('Record brief approval').click()
+  await expect(p.locator('.approvalStamp')).toContainText('Approved brief')
+  await p.getByText('Advanced developer exports', { exact: true }).click()
+  for (const [format, expected, shot] of [
+    ['Markdown brief', '# Independent Portal Review · Approved brief', '02a-Approved-Markdown.jpg'],
+    ['Text brief', 'Independent Portal Review · Approved brief', '02b-Approved-Plain-text.jpg'],
+  ]) {
+    await button('Preview ' + format).click()
+    const modal = p.getByRole('dialog', { name: format })
+    const text = await modal.locator('pre').textContent()
+    expect(text?.split('\n').slice(0, 2)).toContain(expected)
+    expect(text?.split('\n').slice(0, 2).join('\n')).not.toContain('Scope draft')
+    if (process.env.MAINTAINER_SHOTS) await p.screenshot({ path: process.env.MAINTAINER_SHOTS + '/' + shot })
+    const pending = p.waitForEvent('download')
+    await modal.getByRole('button', { name: 'Download', exact: true }).click()
+    expect(readFileSync((await (await pending).path())!, 'utf8')).toBe(text)
+    await button('Close').click()
+  }
+  await button('Preview JSON specification').click()
+  const spec = await p.getByRole('dialog', { name: 'JSON specification' }).locator('pre').textContent()
+  expect(JSON.parse(spec!).project.status).toBe('Approved brief')
+})
+
+test('Evaluation Lab rejects malformed labels and keeps genuine match scores', async ({ page: p }) => {
+  const button = (name: string) => p.getByRole('button', { name, exact: true })
+  await p.goto(startUrl)
+  await button('Start a project brief').click()
+  await p.getByLabel('Client request', { exact: true }).fill('Build a search form.')
+  await button('Analyze request').click()
+  await openTool(p, 'Evaluation lab')
+  const picker = p.getByLabel('Open development observations')
+  const gold = {id: 'synthetic-fixture', split: 'development', request: 'Build a search form.',
+    requirements: ['search', 'filter'], decisions: [], expectedChanges: [], regressions: []}
+  const offline = {requirements: ['search', 'sort'], decisions: [], changes: [], regressions: [],
+    quoteValid: [true, false], confirmedSupported: [true], semanticErrors: [], covered: [], relevant: []}
+  const upload = (value: unknown) => picker.setInputFiles({
+    name: 'synthetic-test-only.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(value)),
+  })
+  const requirementsF1 = p.getByRole('listitem').filter({ hasText: 'Requirements F1' })
+  await upload([{gold, offline}])
+  await expect(requirementsF1).toContainText('50%')
+  await upload([{gold: {...gold, requirements: [' ']}, offline: {...offline, requirements: [' ']}}])
+  await expect(p.getByRole('alert')).toContainText('Invalid labels in case 1 (gold.requirements)')
+  await expect(p.getByText('Not evaluated', { exact: true })).toBeVisible()
+  await expect(requirementsF1).toHaveCount(0)
+  if (process.env.MAINTAINER_SHOTS) await p.screenshot({ path: process.env.MAINTAINER_SHOTS + '/03a-Invalid-labels-rejected.jpg' })
+  await upload([{gold, offline: {...offline, changes: [null]}}])
+  await expect(p.getByRole('alert')).toContainText('Invalid labels in case 1 (offline.changes)')
+  await upload([{gold, offline}])
+  await expect(requirementsF1).toContainText('50%')
+  await expect(p.getByRole('alert')).toHaveCount(0)
+  if (process.env.MAINTAINER_SHOTS) {
+    await requirementsF1.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await p.screenshot({ path: process.env.MAINTAINER_SHOTS + '/03b-Valid-labels-scored.jpg' })
+  }
+})

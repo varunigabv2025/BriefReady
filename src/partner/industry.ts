@@ -27,6 +27,13 @@ export function detectIndustry(version: Pick<V, 'docs'>, name = ''): Industry {
 
 type Question = Parameters<Partners['messageFormatter']>[0][number]
 
+const questionWords = new Set(
+  'a an and are be can do does for how if in is it may of on or should so that the they to what when which who will would'.split(' '),
+)
+function topicWords(text: string) {
+  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(word => !questionWords.has(word))
+}
+
 /** Only augment a decision that the core already emitted. Never alter its ID, rank or wording. */
 export function contextualQuestion(
   question: Question,
@@ -46,5 +53,19 @@ export function contextualQuestion(
   if (key === 'booking' && requirement && industry === 'healthcare' &&
       /\b(?:appointment|patient|doctor|clinic)\b/i.test(requirement.e.quote)) key = 'appointments'
   const wording = partner.templates.find(template => template.industry === industry && template.key === key)?.question
-  return wording && wording.trim().toLowerCase() !== question.question.trim().toLowerCase() ? wording : undefined
+  if (!wording || wording.trim().toLowerCase() === question.question.trim().toLowerCase()) return undefined
+
+  const proposedTopics = topicWords(wording)
+  const exclusions = version.items.filter(item => item.mode === 'excluded')
+  const excludedTopics = new Set(exclusions.flatMap(item => topicWords(item.label)))
+  if (proposedTopics.some(topic => excludedTopics.has(topic))) return undefined
+
+  // With exclusions, keep scoped wording within the canonical question even when the
+  // original source also mentions other topics. Global budget and date questions have no source clause.
+  if (requirement) {
+    const grounding = exclusions.length ? question.question : question.question + ' ' + requirement.e.quote
+    const supportedTopics = new Set(topicWords(grounding))
+    if (proposedTopics.some(topic => !supportedTopics.has(topic))) return undefined
+  }
+  return wording
 }
