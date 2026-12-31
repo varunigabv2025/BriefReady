@@ -1,0 +1,111 @@
+.live {
+  overflow-wrap: anywhere;
+}
+.live textarea,
+.live .well,
+.live .btn,
+.live .tabs,
+.live select,
+.live .dep {
+  margin: 9px 0;
+}
+.live .well .btn {
+  margin-right: 7px;
+}
+.live .requirements button {
+  flex-direction: column;
+  align-items: start;
+  gap: 3px;
+}
+.live .requirements span {
+  font-size: 11px;
+  color: #f1bc83;
+}
+.live .threads {
+  align-items: start;
+}
+.live .sourcePaper {
+  position: sticky;
+  top: 80px;
+  align-self: center;
+}
+.live .trail select {
+  display: none;
+}
+.live .notice {
+  position: fixed;
+  z-index: 10;
+  top: 12px;
+  left: 5%;
+  width: 90%;
+  padding: 20px;
+  background: #782f1e;
+  color: white;
+}
+.notice button {
+  margin-left: 20px;
+}
+.live .inspector {
+  height: auto;
+  align-self: start;
+  position: sticky;
+  top: 10px;
+}
+.live .directoryBody {
+  display: grid;
+  gap: 15px;
+}
+.live .review .folio {
+  min-height: 120px;
+}
+.live .caseDock {
+  z-index: 6;
+}
+.live .station {
+  padding-bottom: 130px;
+}
+.live .stepLinks {
+  display: flex;
+}
+.live .stationHead h1 {
+  max-width: 100%;
+}
+.live header nav {
+  flex-wrap: wrap;
+}
+.live .sourceNav {
+  flex-wrap: wrap;
+}
+.live .well p {
+  white-space: pre-wrap;
+}
+@media (max-width: 1070px) {
+  .live .trail select {
+    display: block;
+  }
+  .live .stepLinks {
+    display: none;
+  }
+  .live header {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+  .live header nav {
+    gap: 14px;
+  }
+  .live header nav button {
+    font-size: 12px;
+  }
+  .live .caseDock .primary {
+    max-width: 72vw;
+    white-space: normal;
+  }
+  .live .inspector {
+    margin-top: 10px;
+  }
+  .live .requirements button {
+    max-height: 82px;
+    overflow: auto;
+  }
+}

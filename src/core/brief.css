@@ -1,0 +1,128 @@
+.finalBrief .paper {
+  min-width: 0;
+}
+.finalBrief .contents {
+  overflow-y: auto;
+}
+.finalBrief .contents small {
+  margin-bottom: 0;
+}
+.finalBrief .briefSectionHeading {
+  gap: 10px;
+  align-items: baseline;
+}
+.finalBrief .briefSectionHeading button {
+  flex: none;
+}
+.finalBrief .paper ul {
+  margin: 8px 0;
+  padding-inline-start: 1.25em;
+}
+.finalBrief .briefRows li {
+  padding-block: 5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.finalBrief .approvalStamp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 13px;
+  margin-top: 10px;
+  color: #643821;
+}
+.finalBrief .approvalStamp b {
+  border: 1px solid #b49672;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.finalBrief .paper button.link {
+  color: #742f1a;
+}
+.finalBrief .developerExport {
+  padding: 10px 0 6px;
+  border-top: 1px solid var(--line);
+}
+.finalBrief .developerExport .row {
+  gap: 3px 10px;
+}
+.finalBrief .developerExport button {
+  padding: 0 5px;
+}
+.finalBrief .paper .completionRows {
+  list-style: none;
+  padding: 0;
+}
+.finalBrief .completionRow,
+.finalBrief .evidenceGroup {
+  border-top: 1px solid #b6a082;
+  padding: 13px 0;
+  overflow-wrap: anywhere;
+}
+.finalBrief .completionRow:first-child,
+.finalBrief .evidenceGroup:first-child {
+  border-top: 0;
+}
+.finalBrief .paper .completionRow p {
+  margin: 7px 0 0;
+}
+.finalBrief .checkStatuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  margin: 4px 0;
+}
+.finalBrief .checkStatuses span,
+.finalBrief .evidenceGroup li span {
+  font-size: 0.85rem;
+  color: #613b27;
+}
+.finalBrief .checkStatuses span {
+  border: 1px solid #bf9d73;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+.finalBrief blockquote {
+  margin: 0;
+  padding: 3px 0 3px 12px;
+  border-left: 2px solid #9d7048;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.finalBrief .evidenceGroup li span {
+  display: block;
+  margin: 3px 0 6px;
+}
+.finalBrief .evidenceGroup p {
+  margin: 6px 0;
+  font-size: 0.9rem;
+}
+.finalBrief .briefTechnical {
+  font-size: 0.88rem;
+}
+.finalBrief .briefTechnical summary {
+  color: #742f1a;
+}
+.finalBrief .exportPreview {
+  overflow: auto;
+  max-height: 52vh;
+  padding: 14px;
+  background: #17120f;
+  border: 1px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.finalBrief [id^="brief-"] {
+  scroll-margin-block: 18px 95px;
+}
+@media (max-width: 940px) {
+  .finalBrief .contents {
+    overflow: visible;
+  }
+}
+.finalBrief .paper .evidenceGroup blockquote {
+  color: #422d20;
+  background: #ede0c6;
+  padding-block: 8px;
+  font-family: Georgia, serif;
+}

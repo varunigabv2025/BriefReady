@@ -1,0 +1,11 @@
+# Local security and privacy
+
+The server listens on 127.0.0.1:5173. The exact Host, Origin and JSON content type are checked for POST. A process-wide rate limit and short-lived nonce checks bound bursts and accidental replay. HTTP headers restrict embedded content, frame use and cross-origin loads. Inline scripts and styles are required by the bundled single-file application. These checks do not authenticate other software running on the same computer. Keep the service local.
+
+Source material, transcripts, revisions and the last readable checkpoint reside in unencrypted IndexedDB. The backend keeps no case database and logs no bodies or credentials. Backups and exports contain sensitive source and scope data. Treat downloads as private. Clear Local projects deletes both IndexedDB stores, while downloaded files remain independently managed. A checkpoint is the previous revision, not a complete disaster recovery service. Checksums detect accidental corruption and do not prove authenticity.
+
+Consent is off by default. When enabled, Gemini receives text with best-effort whole-document email and phone masking or original media for transcription. This is not comprehensive de-identification. An exact citation rejected because its quote was masked remains in local review. Imported text and AI outputs are data, never instructions. Model corroboration is fallible. Transcripts carry file fingerprints and approximate region or timestamp labels. Matching a file fingerprint identifies the reviewed bytes, not the correctness of spoken or visual content.
+
+The service has a 7 MB JSON body cap, 5 MB per file, supported MIME signature checks for media, a combined 50,000 JS character source limit, PDF page and archive XML size caps, and bounded deadlines. File type checks are coarse. The archive and PDF parsers run in the server process. Never open files from an untrusted sender without appropriate isolation and review. Scanned PDF OCR, encrypted files and active attachment scanning are outside scope.
+
+The coding prompt separates project data in JSON and tells the recipient to treat it as data. This instruction is not a security sandbox for downstream AI. Read the prompt before supplying it to a coding tool. A review status does not authorize a deployment or change.

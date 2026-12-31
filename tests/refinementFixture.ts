@@ -1,0 +1,2 @@
+export const festivalRequest =
+  "We need a website for our college technical festival. Students should be able to register for events and receive confirmation emails. We might need online payments, but only if the budget permits. Our maximum budget is ₹30,000. We want the website ready before February 10, but the event dates are not finalized. We do not need a mobile application. We haven't decided who will provide event descriptions, posters and participant certificates."

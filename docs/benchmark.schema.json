@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "gold": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "split": {
+          "type": "string",
+          "enum": [
+            "development",
+            "held-out"
+          ]
+        },
+        "request": {
+          "type": "string"
+        },
+        "reply": {
+          "type": "string"
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expectedChanges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regressions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "split",
+        "request",
+        "requirements",
+        "decisions",
+        "expectedChanges",
+        "regressions"
+      ],
+      "additionalProperties": false
+    },
+    "raw": {
+      "type": "object",
+      "properties": {
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regressions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "quoteValid": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "confirmedSupported": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "semanticErrors": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "covered": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "relevant": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        }
+      },
+      "required": [
+        "requirements",
+        "decisions",
+        "changes",
+        "regressions",
+        "quoteValid",
+        "confirmedSupported",
+        "semanticErrors",
+        "covered",
+        "relevant"
+      ],
+      "additionalProperties": false
+    },
+    "exact": {
+      "type": "object",
+      "properties": {
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regressions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "quoteValid": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "confirmedSupported": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "semanticErrors": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "covered": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "relevant": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        }
+      },
+      "required": [
+        "requirements",
+        "decisions",
+        "changes",
+        "regressions",
+        "quoteValid",
+        "confirmedSupported",
+        "semanticErrors",
+        "covered",
+        "relevant"
+      ],
+      "additionalProperties": false
+    },
+    "full": {
+      "type": "object",
+      "properties": {
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regressions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "quoteValid": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "confirmedSupported": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "semanticErrors": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "covered": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "relevant": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        }
+      },
+      "required": [
+        "requirements",
+        "decisions",
+        "changes",
+        "regressions",
+        "quoteValid",
+        "confirmedSupported",
+        "semanticErrors",
+        "covered",
+        "relevant"
+      ],
+      "additionalProperties": false
+    },
+    "offline": {
+      "type": "object",
+      "properties": {
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regressions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "quoteValid": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "confirmedSupported": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "semanticErrors": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "covered": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        "relevant": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        }
+      },
+      "required": [
+        "requirements",
+        "decisions",
+        "changes",
+        "regressions",
+        "quoteValid",
+        "confirmedSupported",
+        "semanticErrors",
+        "covered",
+        "relevant"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "gold",
+    "raw",
+    "exact",
+    "full",
+    "offline"
+  ],
+  "additionalProperties": false
+}
