@@ -5,6 +5,7 @@ import type { Session, V } from './contracts'
 import { hostile, literalSupport } from './evidence'
 import { mediaFingerprint } from './media'
 import { Tabs } from '../ui/parts'
+import { partner } from '../partner'
 export function Wall({
   v,
   id,
@@ -290,7 +291,7 @@ export function Network({ v, inspect }: { v: V; inspect: (id: string) => void })
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>
-        <section className="inspector">
+        <section className="inspector" id="dependency-inspector" tabIndex={-1}>
           <small>
             {g.readiness.ready} / {g.readiness.total} specified • No work authorized
           </small>
@@ -340,6 +341,19 @@ export function Network({ v, inspect }: { v: V; inspect: (id: string) => void })
           )}
         </section>
       </div>
+      <details className="fold">
+        <summary>Inspect deliverables</summary>
+        <partner.DeliverablesChecklist items={g.readiness.deliverables} onCheck={id => {
+          if (!g.readiness.deliverables.some(item => item.id === id)) return
+          pick(id)
+          set(0)
+          requestAnimationFrame(() => {
+            const inspector = document.getElementById('dependency-inspector')
+            inspector?.focus({ preventScroll: true })
+            inspector?.scrollIntoView({ block: 'start' })
+          })
+        }} />
+      </details>
     </>
   )
 }

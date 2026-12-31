@@ -1,5 +1,7 @@
 import type { derive } from './engine'
 import type { V } from './contracts'
+import { contextualQuestion, detectIndustry, industryOptions, type IndustryChoice } from '../partner/industry'
+import { QuestionMessagePreview } from '../partner/QuestionMessagePreview'
 
 type Graph = ReturnType<typeof derive>
 export function QuestionDesk({
@@ -15,8 +17,14 @@ export function QuestionDesk({
   submit,
   reviewChanges,
   resolved,
+  projectName,
+  industry,
+  setIndustry,
 }: {
   graph: Graph
+  projectName: string
+  industry: IndustryChoice
+  setIndustry: (industry: IndustryChoice) => void
   resolved: number
   version: V
   target: string
@@ -34,6 +42,9 @@ export function QuestionDesk({
   const active = target === 'bulk' ? undefined : questions[Math.max(0, position)]
   const index = Math.max(0, position)
   const cited = version.items.find((r) => r.id === active?.id.slice(1))
+  const detected = detectIndustry(version, projectName)
+  const selectedIndustry = industry === 'auto' ? detected : industry
+  const contextual = active && contextualQuestion(active, version, selectedIndustry)
   const tag = active?.targets.some((id) => id !== 'release')
     ? 'Blocks a deliverable'
     : active?.targets.length
@@ -58,6 +69,25 @@ export function QuestionDesk({
           </button>
         )}
       </div>
+      {!!questions.length && (
+        <div className="row wrap">
+          <label>
+            <small>Question context</small>
+            <select aria-label="Industry context" value={industry}
+              onChange={e => {
+                const choice = industryOptions.find(option => option === e.target.value)
+                if (choice) setIndustry(choice)
+              }}>
+              {industryOptions.map(option => (
+                <option key={option} value={option}>
+                  {option === 'auto' ? 'Auto · ' + detected : option === 'general' ? 'General purpose' : option}
+                </option>
+              ))}
+            </select>
+          </label>
+          <QuestionMessagePreview questions={questions} />
+        </div>
+      )}
       <section className="well decisionFocus">
         {active ? (
           <>
@@ -66,6 +96,13 @@ export function QuestionDesk({
             </small>
             <h2>{active.question}</h2>
             <p>{active.why}</p>
+            {contextual && (
+              <details className="fold">
+                <summary>Industry wording suggestion</summary>
+                <p>{contextual}</p>
+                <small>Alternative wording for this decision only; the original question and scope remain unchanged.</small>
+              </details>
+            )}
             {cited && (
               <details className="fold">
                 <summary>Source evidence · {cited.id}</summary>
