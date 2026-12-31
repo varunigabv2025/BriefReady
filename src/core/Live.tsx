@@ -6,7 +6,10 @@ import type { Editorial } from './handover'
 import { Wall, Network } from './Views'
 import { Pack } from './Pack'
 import { approveCheck } from './briefDocument'
-import { Criteria, Lab } from './Boundaries'
+import { partner } from '../partner'
+import { samplePrefix, sampleSourceName } from '../partner/sampleSource'
+import type { IndustryChoice } from '../partner/industry'
+import { EvaluationStation } from '../partner/EvaluationStation'
 import { Studio } from '../scenes/Studio'
 import { Brand, icons, Modal } from '../ui/parts'
 import { original } from '../fixtures/case'
@@ -34,7 +37,8 @@ async function api(path: string, body: object, signal: AbortSignal) {
   return res.json()
 }
 export function Live({ exit }: { exit: () => void }) {
-  const [sample, setSample] = useState(false)
+  const [sample, setSample] = useState('')
+  const [industry, setIndustry] = useState<IndustryChoice>('auto')
   const [s, set] = useState<Session>(),
     [screen, go] = useState(0),
     [text, type] = useState(''),
@@ -104,7 +108,8 @@ export function Live({ exit }: { exit: () => void }) {
   function resume(a?: Session) {
     draft.current = undefined
     setUpdateMessage('')
-    setSample(false)
+    setSample('')
+    setIndustry('auto')
     set(a)
     select('')
     choose('')
@@ -157,7 +162,7 @@ export function Live({ exit }: { exit: () => void }) {
               {
                 id: crypto.randomUUID(),
                 text,
-                name: sample ? 'Sample request • Saffron Table' : 'Client request',
+                name: sample ? samplePrefix + sample : 'Client request',
                 origin: 'text',
               },
             ]
@@ -487,7 +492,7 @@ export function Live({ exit }: { exit: () => void }) {
                   Paste a message or import a file. Review the results before anything goes into the brief.
                 </p>
               )}
-              {v?.docs.some((d) => d.name === 'Sample request • Saffron Table') && (
+              {v?.docs.some((d) => Boolean(sampleSourceName(d))) && (
                 <p>Sample source included · This case contains fictional material.</p>
               )}
               {!!pending.length && screen !== 4 && (
@@ -501,14 +506,14 @@ export function Live({ exit }: { exit: () => void }) {
                 <section className="caseStory entry">
                   {!local && !sample && (
                     <button
-                      disabled={busy || sample}
+                      disabled={busy || Boolean(sample)}
                       className="link fileJump"
                       onClick={() => document.getElementById('upload')?.focus()}
                     >
                       Import file ↓
                     </button>
                   )}
-                  <small>{sample ? 'Fictional sample • Saffron Table' : 'Your client message'}</small>
+                  <small>{sample ? 'Fictional sample • ' + sample : 'Your client message'}</small>
                   <input
                     aria-label="Project name (optional)"
                     disabled={busy}
@@ -526,7 +531,7 @@ export function Live({ exit }: { exit: () => void }) {
                     value={text}
                     onChange={(e) => {
                       type(e.target.value)
-                      if (!e.target.value) setSample(false)
+                      if (!e.target.value) setSample('')
                     }}
                   />
                   <button
@@ -542,11 +547,33 @@ export function Live({ exit }: { exit: () => void }) {
                       disabled={busy}
                       onClick={() => {
                         type(original)
-                        setSample(true)
+                        setSample('Saffron Table')
                       }}
                     >
                       Use a sample request
                     </button>
+                  )}
+                  {!text && !files.length && (
+                    <label style={{ display: 'grid', gap: 6, minWidth: 0 }}>
+                      <small>Sample request library</small>
+                      <select
+                        aria-label="Sample request library"
+                        value=""
+                        disabled={busy}
+                        style={{ width: '100%', minWidth: 0, maxWidth: '100%' }}
+                        onChange={(e) => {
+                          const selected = partner.samples.find((item) => item.name === e.target.value)
+                          if (!selected) return
+                          type(selected.text)
+                          setSample(selected.name)
+                        }}
+                      >
+                        <option value="">Choose a fictional request</option>
+                        {partner.samples.map((item) => (
+                          <option key={item.name} value={item.name}>{item.name}</option>
+                        ))}
+                      </select>
+                    </label>
                   )}
                   {sample && (
                     <button
@@ -554,7 +581,7 @@ export function Live({ exit }: { exit: () => void }) {
                       disabled={busy}
                       onClick={() => {
                         type('')
-                        setSample(false)
+                        setSample('')
                       }}
                     >
                       Clear sample
@@ -590,7 +617,7 @@ export function Live({ exit }: { exit: () => void }) {
                         id="upload"
                         aria-label="Import client file"
                         accept=".txt,.pdf,.docx,.pptx,.eml,.png,.jpg,.jpeg,.mp3,.wav,.mp4"
-                        disabled={busy || sample}
+                        disabled={busy || Boolean(sample)}
                         onChange={(e) => {
                           const f = e.target.files?.[0]
                           e.target.value = ''
@@ -647,7 +674,7 @@ export function Live({ exit }: { exit: () => void }) {
                             resume()
                             type(initial.text)
                             title((s.name + ' (copy)').slice(0, 120))
-                            setSample(initial.name === 'Sample request • Saffron Table')
+                            setSample(sampleSourceName(initial))
                           }}
                         >
                           Edit original as a copy
@@ -669,6 +696,7 @@ export function Live({ exit }: { exit: () => void }) {
                   )}
                   {screen === 2 && (
                     <Network
+                      key={s.id + v.id}
                       v={v}
                       inspect={(i) => {
                         select(i)
@@ -678,8 +706,12 @@ export function Live({ exit }: { exit: () => void }) {
                   )}
                   {screen === 3 && (
                     <QuestionDesk
+                      key={s.id + v.id}
                       graph={g}
                       version={v}
+                      projectName={s.name}
+                      industry={industry}
+                      setIndustry={setIndustry}
                       resolved={
                         v.id === 'V1'
                           ? 0
@@ -819,10 +851,11 @@ export function Live({ exit }: { exit: () => void }) {
                     </>
                   )}
                   {screen === 5 && (
-                    <Criteria
+                    <partner.AcceptanceCriteriaPanel
                       items={g.criteria}
                       onApprove={(cid) => {
-                        if (!g.criteria.some((c) => c.id === cid && c.origin === 'proposed')) return
+                        if (busy || !g.criteria.some((c) => c.id === cid && c.origin === 'proposed')) return
+                        if (!confirm('Has the client approved this check?')) return
                         try {
                           commit(approveCheck(s, cid))
                         } catch (e) {
@@ -834,7 +867,7 @@ export function Live({ exit }: { exit: () => void }) {
                   {screen === 7 && (
                     <Pack key={s.id + v.id} {...{ s, commit, draft }} rename={renameProject} busy={busy} />
                   )}
-                  {screen === 8 && <Lab results={null} />}
+                  {screen === 8 && <EvaluationStation key={s.id + v.id} />}
                 </>
               )
             )}

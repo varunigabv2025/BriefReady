@@ -1,6 +1,6 @@
 # Dharsitha integration boundaries
 
-No partner implementation has been imported. src/core/adapters.ts defines Partners. src/core/Boundaries.tsx contains the two temporary views for criteria and evaluation. During review use the local Criteria and Lab stations as a harness. Connect replacements only after approval.
+The approved partner implementation is registered under src/partner/index.ts. src/core/adapters.ts still defines Partners. The original Criteria and Lab placeholders remain as reference only; the live stations now render the partner controls. See partner-module-integration.md for wiring and verification details.
 
 | File | Input and result |
 |---|---|

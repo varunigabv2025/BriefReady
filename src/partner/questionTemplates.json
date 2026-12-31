@@ -1,0 +1,153 @@
+
+[
+  {
+    "industry": "restaurant",
+    "key": "content",
+    "question": "Who will provide and maintain the menu, prices and food photographs?"
+  },
+  {
+    "industry": "restaurant",
+    "key": "reservations",
+    "question": "Are table reservations required, and if so, how should they be managed?"
+  },
+  {
+    "industry": "restaurant",
+    "key": "ordering",
+    "question": "Should the website support online ordering, or only display the menu?"
+  },
+  {
+    "industry": "restaurant",
+    "key": "budget",
+    "question": "What is the approved project budget?"
+  },
+  {
+    "industry": "restaurant",
+    "key": "date",
+    "question": "What is the agreed website launch date?"
+  },
+  {
+    "industry": "retail",
+    "key": "content",
+    "question": "Who will provide the product descriptions, prices and photographs?"
+  },
+  {
+    "industry": "retail",
+    "key": "payment",
+    "question": "Which payment methods, if any, should the website support?"
+  },
+  {
+    "industry": "retail",
+    "key": "shipping",
+    "question": "If delivery is required, which locations and shipping rules should be supported?"
+  },
+  {
+    "industry": "retail",
+    "key": "accounts",
+    "question": "Should customers be able to purchase as guests, or is registration required?"
+  },
+  {
+    "industry": "retail",
+    "key": "budget",
+    "question": "What is the approved budget for the e-commerce project?"
+  },
+  {
+    "industry": "retail",
+    "key": "date",
+    "question": "What is the agreed launch date?"
+  },
+  {
+    "industry": "education",
+    "key": "content",
+    "question": "Who will create, approve and maintain the course content?"
+  },
+  {
+    "industry": "education",
+    "key": "enrolment",
+    "question": "How should course enrolment or enquiry requests be handled, if required?"
+  },
+  {
+    "industry": "education",
+    "key": "accounts",
+    "question": "Are student or teacher accounts required, and what access should each role have?"
+  },
+  {
+    "industry": "education",
+    "key": "learning",
+    "question": "Which learning features, if any, are included in the agreed scope?"
+  },
+  {
+    "industry": "education",
+    "key": "budget",
+    "question": "What is the approved project budget?"
+  },
+  {
+    "industry": "education",
+    "key": "date",
+    "question": "When should the education website be ready for use?"
+  },
+  {
+    "industry": "healthcare",
+    "key": "appointments",
+    "question": "If appointment requests are supported, should they require staff approval?"
+  },
+  {
+    "industry": "healthcare",
+    "key": "privacy",
+    "question": "What personal information may be collected, and what retention rules apply?"
+  },
+  {
+    "industry": "healthcare",
+    "key": "notifications",
+    "question": "Are appointment reminders required, and if so, which consent and communication rules apply?"
+  },
+  {
+    "industry": "healthcare",
+    "key": "cancellation",
+    "question": "If appointments are supported, what cancellation and rescheduling rules should apply?"
+  },
+  {
+    "industry": "healthcare",
+    "key": "content",
+    "question": "Who will approve and maintain clinic information and doctor availability?"
+  },
+  {
+    "industry": "healthcare",
+    "key": "budget",
+    "question": "What is the approved project budget?"
+  },
+  {
+    "industry": "healthcare",
+    "key": "date",
+    "question": "What is the agreed launch date?"
+  },
+  {
+    "industry": "portfolio",
+    "key": "content",
+    "question": "Who will provide the project descriptions, images and profile information?"
+  },
+  {
+    "industry": "portfolio",
+    "key": "permissions",
+    "question": "Which projects and images have permission for public display?"
+  },
+  {
+    "industry": "portfolio",
+    "key": "contact",
+    "question": "Which contact methods, if any, should visitors be able to use?"
+  },
+  {
+    "industry": "portfolio",
+    "key": "downloads",
+    "question": "Should any approved brochures or documents be available for download?"
+  },
+  {
+    "industry": "portfolio",
+    "key": "budget",
+    "question": "What is the approved project budget?"
+  },
+  {
+    "industry": "portfolio",
+    "key": "date",
+    "question": "What is the agreed portfolio delivery date?"
+  }
+]

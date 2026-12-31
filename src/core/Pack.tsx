@@ -11,6 +11,8 @@ import type { Session } from './contracts'
 import { type Editorial, decodeEditorial, encodeEditorial, editorialFields } from './handover'
 import { downloadClientPdf, downloadText } from './export'
 import { Modal } from '../ui/parts'
+import { partner } from '../partner'
+import { savedExportBrief } from '../partner/savedBriefExports'
 import './brief.css'
 
 type ExportEntry = { title: string; filename: string; mime?: string; text: () => string }
@@ -43,6 +45,7 @@ export function Pack({
   useEffect(() => setTitle(s.name), [s.name])
 
   const filename = 'BriefReady-' + paper.version
+  const exportData = savedExportBrief(data, paper)
   const exports: ExportEntry[] = [
     {
       title: 'JSON specification',
@@ -71,6 +74,18 @@ export function Pack({
       filename: filename + '.json',
       mime: 'application/json',
       text: () => JSON.stringify(data, null, 2),
+    },
+    {
+      title: 'Markdown brief',
+      filename: filename + '.md',
+      mime: 'text/markdown;charset=utf-8',
+      text: () => partner.markdownExport(exportData),
+    },
+    {
+      title: 'Text brief',
+      filename: filename + '.txt',
+      mime: 'text/plain;charset=utf-8',
+      text: () => partner.textExport(exportData),
     },
   ]
 
