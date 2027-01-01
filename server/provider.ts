@@ -12,7 +12,7 @@ const defaultOutputTokens = 8192
 export type ProviderOptions = {
   timeoutMs?: number
   maxOutputTokens?: number
-  onAttempt?: (succeeded: boolean) => void
+  onAttempt?: (succeeded: boolean) => unknown
 }
 export type Media = { mimeType: string; data: string }
 export class GeminiFailure extends Error {
@@ -100,7 +100,7 @@ async function retryRequest<T>(
     try {
       response = await request()
     } catch (error) {
-      onAttempt?.(false)
+      await onAttempt?.(false)
       if (error instanceof GeminiFailure) throw error
       if (deadline.aborted) throw new GeminiFailure('timeout')
       // SDK errors can carry request URLs, raw responses and credentials. Retain only safe details.
@@ -115,7 +115,7 @@ async function retryRequest<T>(
       }
       continue
     }
-    onAttempt?.(true)
+    await onAttempt?.(true)
     return response
   }
 }

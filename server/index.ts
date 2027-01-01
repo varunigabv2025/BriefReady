@@ -3,7 +3,8 @@ import { callback, google } from './google'
 import { createServer } from 'node:http'
 import { loadConfig, prepareVault, trustedProxy } from './config'
 import { readFileSync } from 'node:fs'
-import { AbuseProtection, AIInputLimitError, AIStoreError, AIUnavailableError, QuotaExceededError } from './abuse'
+import { AbuseProtection, AIInputLimitError, AIStoreError, AIUnavailableError, QuotaExceededError, type AbuseController } from './abuse'
+import { PostgresAbuseProtection } from './postgres'
 import { z } from 'zod'
 import { create, propose, brief, validate, derive, head } from '../src/core/engine'
 import { input, ClientReply } from '../src/core/contracts'
@@ -11,8 +12,9 @@ import { suggest, transcribe, modelName, GeminiFailure, providerIssue, analysisF
 import { ingest } from './ingest'
 const config = loadConfig()
 prepareVault(config)
-const abuse = new AbuseProtection(config)
-process.once('exit', () => {
+const postgres = config.storage.kind === 'postgres' ? await PostgresAbuseProtection.create(config) : undefined
+const abuse: AbuseController = postgres ?? new AbuseProtection(config)
+if (!postgres) process.once('exit', () => {
   try { abuse.close() } catch { console.error(JSON.stringify({ event: 'ai_usage_lock_cleanup_failed' })) }
 })
 const html = config.production ? undefined : readFileSync('dist/index.html')
@@ -50,7 +52,7 @@ const server = createServer({ requestTimeout: 35000, headersTimeout: 10000, maxH
     if (++count > config.ai.httpPerMinute) return send({ error: 'Try again shortly.' }, 429, { 'Retry-After': '60' })
     if (active >= maxActive) return send({ error: 'Try again shortly.' }, 429, { 'Retry-After': '1' })
     active++
-    try { return await callback(req, res, config, abuse) } finally { active-- }
+    try { return await callback(req, res, config, abuse, postgres ? sub => postgres.accountVault(sub) : undefined) } finally { active-- }
   }
   if (html && req.method === 'GET' && url?.split('?', 1)[0] === '/') {
     res.writeHead(200, {
@@ -121,8 +123,8 @@ const server = createServer({ requestTimeout: 35000, headersTimeout: 10000, maxH
           async (media, signal) => {
             if (!config.ai.enabled) throw new AIUnavailableError()
             if (bytes.length > config.ai.maxInputBytes) throw new AIInputLimitError()
-            const identity = abuse.resolveIdentity(req, res)
-            const reservation = abuse.reserve(identity)
+            const identity = await abuse.resolveIdentity(req, res)
+            const reservation = await abuse.reserve(identity)
             let succeeded = false
             try {
               const result = await transcribe(media, signal, {
@@ -133,7 +135,7 @@ const server = createServer({ requestTimeout: 35000, headersTimeout: 10000, maxH
               succeeded = true
               return result
             } finally {
-              abuse.finish(reservation, succeeded)
+              await abuse.finish(reservation, succeeded)
             }
           },
         ),
@@ -149,8 +151,8 @@ const server = createServer({ requestTimeout: 35000, headersTimeout: 10000, maxH
         if (!config.ai.enabled) throw new AIUnavailableError()
         if (Buffer.byteLength(JSON.stringify(docs), 'utf8') > config.ai.maxInputBytes)
           throw new AIInputLimitError()
-        const identity = abuse.resolveIdentity(req, res)
-        const reservation = abuse.reserve(identity)
+        const identity = await abuse.resolveIdentity(req, res)
+        const reservation = await abuse.reserve(identity)
         let succeeded = false
         try {
           try {
@@ -165,7 +167,7 @@ const server = createServer({ requestTimeout: 35000, headersTimeout: 10000, maxH
             fallback = analysisFailureMode(err)
           }
         } finally {
-          abuse.finish(reservation, succeeded)
+          await abuse.finish(reservation, succeeded)
         }
       }
       return send(
@@ -225,7 +227,9 @@ server.listen(config.port, config.host, () => console.log('BriefReady listening 
 function shutdown() {
   if (draining) return
   draining = true
-  server.close(() => process.exit(0))
+  server.close(async () => {
+    try { await abuse.close(); process.exit(0) } catch { process.exit(1) }
+  })
   server.closeIdleConnections()
   setTimeout(() => { server.closeAllConnections(); process.exit(1) }, 40000).unref()
 }

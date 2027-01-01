@@ -1,7 +1,7 @@
 {
   "name": "briefready",
   "version": "1.0.0",
-  "description": "BriefReady Evidence Room \u2014 local requirements investigation",
+  "description": "BriefReady Evidence Room — local requirements investigation",
   "scripts": {
     "dev": "npm run build && npm start",
     "build": "npm run check && vite build",
@@ -19,7 +19,9 @@
     "test:production": "node --import tsx tests/production-http.mjs",
     "test:abuse": "node --import tsx tests/abuse-http.mjs",
     "test:http": "node --import tsx tests/http.mjs",
-    "test:http-isolation": "node --import tsx tests/http-isolation.mjs"
+    "test:http-isolation": "node --import tsx tests/http-isolation.mjs",
+    "db:migrate": "node --env-file-if-exists=.env --import tsx server/migrate-postgres.ts",
+    "test:postgres": "node --import tsx tests/postgres-integration.mjs"
   },
   "keywords": [],
   "author": "Team AceTech",
@@ -38,6 +40,7 @@
     "lucide-react": "^1.97.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
+    "pg": "8.23.1",
     "postal-mime": "^4.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -48,6 +51,7 @@
     "@biomejs/biome": "^2.6.12",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "@types/pg": "8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.180.0",

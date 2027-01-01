@@ -87,3 +87,17 @@ test('unknown server text is not copied into the saved fallback mode', () => {
   expect(httpAnalysisFallback(429, 'synthetic untrusted upstream message')).not.toContain('untrusted')
   expect(analysisMode('Local rules').detail).toContain('Gemini was not requested')
 })
+
+test('async durable provider-attempt accounting is awaited and a failed write blocks retries', async () => {
+  vi.stubEnv('GEMINI_API_KEY', 'mock')
+  provider.mockRejectedValue({ status: 429, message: 'synthetic upstream detail' })
+  let persisted = false
+  const accountingFailure = new Error('synthetic accounting failure')
+  await expect(suggest(docs, signal(), { onAttempt: async () => {
+    await Promise.resolve()
+    persisted = true
+    throw accountingFailure
+  } })).rejects.toBe(accountingFailure)
+  expect(persisted).toBe(true)
+  expect(provider).toHaveBeenCalledTimes(1)
+})

@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import type { RuntimeConfig } from './config'
-import type { AbuseProtection } from './abuse'
+import type { AbuseController } from './abuse'
 
 const gmail = 'https://www.googleapis.com/auth/gmail.readonly'
 export const GMAIL_SESSION_CURRENT_MAX_MS = 300000
@@ -32,6 +32,7 @@ function client(config: RuntimeConfig) {
 }
 
 export function vault(sub: string, config: RuntimeConfig) {
+  if (config.storage.kind !== 'sqlite') throw Error('Local vault unavailable in PostgreSQL mode')
   const id = createHash('sha256').update(sub).digest('hex')
   if (!config.production) mkdirSync(config.vaultDir, { recursive: true, mode: 0o700 })
   const path = join(config.vaultDir, id + '.key')
@@ -63,7 +64,8 @@ export async function callback(
   req: IncomingMessage,
   res: ServerResponse,
   config: RuntimeConfig,
-  abuse?: AbuseProtection,
+  abuse?: AbuseController,
+  accountVault?: (sub: string) => Promise<{ id: string; key: string }>,
 ) {
   const query = new URL(req.url!, config.frontend).searchParams
   const state = query.get('state') || ''
@@ -95,8 +97,8 @@ export async function callback(
         const user = ticket.getPayload()
         if (!user?.sub || !user.email_verified || !user.email) throw Error()
         if (!abuse) throw Error()
-        const account = vault(user.sub, config)
-        const session = abuse.issueAuthenticatedSession(user.sub)
+        const account = accountVault ? await accountVault(user.sub) : vault(user.sub, config)
+        const session = await abuse.issueAuthenticatedSession(user.sub)
         res.setHeader('Set-Cookie', [
           sessionCookie('briefready_state', '', '/google/callback', 0, config),
           abuse.authenticatedCookie(session),
@@ -121,11 +123,11 @@ export async function google(
   res: ServerResponse,
   send: (value: unknown, status?: number) => void,
   config: RuntimeConfig,
-  abuse?: AbuseProtection,
+  abuse?: AbuseController,
 ) {
   if (body.action === 'logout') {
     if (!abuse) return send({}, 503)
-    abuse.revokeAuthenticatedSession(cookie(req, 'briefready_ai_auth'))
+    await abuse.revokeAuthenticatedSession(cookie(req, 'briefready_ai_auth'))
     res.setHeader('Set-Cookie', abuse.clearAuthenticatedCookie())
     return send({})
   }
