@@ -993,6 +993,11 @@ test('local accounts separate encrypted projects from guest work and reopen afte
   const password = 'only-for-this-test'
   await page.goto(startUrl)
   await button('Sign in').click()
+  const disclosure = page.getByRole('dialog')
+  await expect(disclosure).toContainText('Guest projects are stored locally in this browser without app-level encryption.')
+  await expect(disclosure).toContainText('Projects saved while signed in are encrypted in this browser.')
+  await expect(disclosure).toContainText('Clearing or losing browser data can remove projects in either mode.')
+  await expect(disclosure).toContainText('downloaded backups are readable files.')
   await button('Create account').click()
   const form = page.locator('.accountForm')
   await form.getByLabel('Username').fill('account-test')
@@ -1002,6 +1007,25 @@ test('local accounts separate encrypted projects from guest work and reopen afte
   await page.getByLabel('Client request', { exact: true }).fill('Build a contact form.')
   await button('Analyze request').click()
   await expect(page.locator('.overview h2')).toHaveText('Account-only example')
+  const raw = await page.evaluate(async () => {
+    const names = await indexedDB.databases()
+    const accountDb = names.find(database => database.name?.startsWith('briefready-core-'))?.name
+    if (!accountDb) throw Error('Missing account project database')
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open(accountDb)
+      open.onsuccess = () => resolve(open.result)
+      open.onerror = () => reject(open.error)
+    })
+    try {
+      return await new Promise(resolve => {
+        const get = db.transaction('projects').objectStore('projects').getAll()
+        get.onsuccess = () => resolve(get.result[0])
+      })
+    } finally { db.close() }
+  })
+  expect(raw).toMatchObject({ nonce: expect.any(Array), data: expect.any(String) })
+  expect(JSON.stringify(raw)).not.toContain('Account-only example')
+  expect(JSON.stringify(raw)).not.toContain('Build a contact form.')
   await button('Sign out').click()
   await button('Start a project brief').click()
   await button('Projects').click()

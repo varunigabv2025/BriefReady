@@ -13,7 +13,7 @@ Open http://127.0.0.1:5173/. The development command builds the Vite frontend an
 
 Pasted-text analysis, project review and exports work without credentials. To try standalone mode, run npm run build and open dist/index.html in a browser. Use the local server for file imports and consistent project storage across sessions. Projects → Export backup lets you move saved work between browser profiles.
 
-Optional Gemini analysis and media ingestion run on the server. Copy .env.example to a new local .env, add your own GEMINI_API_KEY and leave the default GEMINI_MODEL at gemini-3.5-flash-lite unless you have tested another model. Restart the server and opt in during intake. Text masking is best effort and media is submitted to the provider unmasked. See [Gemini setup](docs/gemini.md) and [data handling](docs/security.md).
+Optional Gemini analysis and media ingestion run on the server. Copy .env.example to a new local .env, add your own GEMINI_API_KEY and leave the default GEMINI_MODEL at gemini-3.5-flash-lite unless you have tested another model. Restart the server and opt in during intake. If Gemini fails or its quota/rate limit is reached, the saved brief explicitly reports limited local analysis and the reason. Submitted text and attached sources are retained; retries from the review screen require explicit confirmation and remain subject to the same limits. Text masking is best effort and media is submitted to the provider unmasked. See [Gemini setup](docs/gemini.md) and [data handling](docs/security.md).
 
 ## Google sign-in and email import
 
@@ -24,7 +24,7 @@ The single HTML file supports local .eml import and browser accounts. Google con
 3. Copy .env.example to .env if needed. Fill GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env on your computer. Never share this file or put the secret in frontend code.
 4. Run `npm ci` and `npm run dev` from this folder with Node 24. Open http://127.0.0.1:5173/ and allow the Google popup. Restart after changing .env.
 5. Choose Sign in → Sign in with Google. This requests identity only. For Gmail, open Start a project brief → Import email → Connect Gmail. Grant read-only access and select messages up to 5 MB. The permission covers the mailbox. The app queries subject metadata and fetches only selected messages. The connection remains available for more searches and imports; disconnect when finished. Closing the import dialog does not end the connection. Disconnect explicitly or leave the request composer (which attempts server cleanup). The grant expires at the earlier of five minutes from successful authorization and Google's access-token expiry, without renewal on further searches/imports. Server restart also discards access; reconnect when needed. You can revoke consent in your Google account.
-6. Projects stay in this browser. Google sign-in does not sync projects. The local server keeps per-account keys in private/google. Keep that directory safe and private. Losing it can make those projects unreadable. Export backups before moving machines or clearing browser data.
+6. Projects stay in this browser. Guest projects are stored without app-level encryption. Projects saved while signed in use AES-GCM browser encryption. Google sign-in does not sync projects. Clearing or losing browser data can remove either kind of project; exported backups are readable files, so keep them private. The local server keeps per-account keys in private/google. Keep that directory safe and private. Losing it can make those projects unreadable. Export backups before moving machines or clearing browser data.
 
 Calendar shows recorded deadlines and downloads a calendar event for your chosen date. Import that .ics file into your calendar app. No Google Calendar permission is used.
 
@@ -50,7 +50,7 @@ See [architecture details](docs/architecture.md), [HTTP contracts](docs/api-cont
 
 ## Verification
 
-The [production verification report](docs/PRODUCTION_VERIFICATION.md) records the independently verified application baseline `adb392512925d85d2548d52c71caf365c4b53d9d`: 306/306 automated tests, 58/58 browser executions, abuse/quota and HTTP security/isolation checks, TypeScript, lint, and both builds passed; no credential-pattern matches were reported. The earlier credentialed [synthetic Gemini audit](docs/INTELLIGENCE_VERIFICATION.md) is separate from the independent synchronization checks; live Gemini against the exact GitHub commit, real OAuth/Gmail, hosted routing/HTTPS cookies, disk recovery and multi-instance behavior are not independently verified.
+The [production verification report](docs/PRODUCTION_VERIFICATION.md) records the original independently verified synchronization baseline `adb392512925d85d2548d52c71caf365c4b53d9d`: 306/306 automated tests, 58/58 browser executions, abuse/quota and HTTP security/isolation checks, TypeScript, lint, and both builds passed; no credential-pattern matches were reported. The earlier credentialed [synthetic Gemini audit](docs/INTELLIGENCE_VERIFICATION.md) is separate from the independent synchronization checks; live Gemini against the exact GitHub commit, real OAuth/Gmail, hosted routing/HTTPS cookies, disk recovery and multi-instance behavior are not independently verified.
 
     npm run check
     npm run lint
@@ -61,7 +61,9 @@ The [production verification report](docs/PRODUCTION_VERIFICATION.md) records th
     npm run test:production
     npm run test:http-isolation
 
-For browser checks, install Chromium with npx playwright install chromium. Start the built app with npm start in one terminal. Run these checks in a second terminal.
+The [PR #2 review verification](docs/PR2_REVIEW_VERIFICATION.md) records the later targeted review fixes and their executed checks. The credential-free [GitHub Actions workflow](.github/workflows/verify.yml) runs on PRs targeting main and pushes to production/gemini-verified. It installs from the lockfile with Node 24, runs TypeScript, configured lint, unit, both builds and HTTP/security checks, and runs Chromium in a separate job. No live credentials are needed.
+
+For browser checks, install Chromium with npx playwright install chromium. After building both targets, run `node scripts/verify-browser.mjs` for the isolated hosted, production and standalone suites (optional `CHROME_PATH` for an installed Chromium). For manual checks, start the built app with npm start in one terminal. Run these checks in a second terminal.
 
     npm run test:http
     npm run e2e -- --workers=1
@@ -72,7 +74,7 @@ Use a keyless local server for the no-key fallback browser test. In PowerShell, 
     npm run e2e -- --workers=1
     Remove-Item Env:OFFLINE
 
-For the hosted 28-case run and the two additional production browser scenarios, follow the local proxy instructions below and run `npm run e2e -- --workers=1` and `npx playwright test --config playwright.production.config.ts --workers=1`.
+For the hosted 28-case run and the additional production and analysis-status browser scenarios, follow the local proxy instructions below and run `npm run e2e -- --workers=1` and `npx playwright test --config playwright.production.config.ts --workers=1`.
 
 See the historical [GitHub baseline report](docs/GITHUB_BASELINE_VERIFICATION.md), [final brief verification](docs/FINAL_BRIEF_VERIFICATION.md) and [intelligence refinement](docs/INTELLIGENCE_VERIFICATION.md). The [evaluation guide](docs/evaluation.md) explains the held-out workflow. The repository uses synthetic development fixtures and keeps the held-out benchmark and gold labels private.
 

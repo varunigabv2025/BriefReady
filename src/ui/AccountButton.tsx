@@ -37,7 +37,8 @@ export function AccountButton() {
       <UserRound size={16} />{account ? 'Account' : 'Sign in'}
     </button>
     {opened && <Modal title={account ? 'Your account' : create ? 'Create account' : 'Sign in'} close={close}>
-      <p>Projects are encrypted in this browser. Use the same browser and address to return. Refreshing signs you out.</p>
+      <p>Guest projects are stored locally in this browser without app-level encryption. Projects saved while signed in are encrypted in this browser.</p>
+      <p>Use the same browser and address to return. Refreshing signs you out. Clearing or losing browser data can remove projects in either mode. Export backups to protect your work; downloaded backups are readable files.</p>
       {account ? <>
         <p>Signed in as <strong>{account.name}</strong></p>
         <button className="btn" disabled={busy} onClick={() => void logout()}>{busy ? 'Signing out…' : 'Sign out'}</button>

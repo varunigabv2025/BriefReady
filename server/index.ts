@@ -7,7 +7,7 @@ import { AbuseProtection, AIInputLimitError, AIStoreError, AIUnavailableError, Q
 import { z } from 'zod'
 import { create, propose, brief, validate, derive, head } from '../src/core/engine'
 import { input, ClientReply } from '../src/core/contracts'
-import { suggest, transcribe, modelName, GeminiFailure, providerIssue } from './provider'
+import { suggest, transcribe, modelName, GeminiFailure, providerIssue, analysisFailureMode } from './provider'
 import { ingest } from './ingest'
 const config = loadConfig()
 prepareVault(config)
@@ -162,12 +162,7 @@ const server = createServer({ requestTimeout: 35000, headersTimeout: 10000, maxH
             succeeded = true
           } catch (err) {
             if (err instanceof AIStoreError) throw err
-            fallback =
-              (err instanceof GeminiFailure && err.code === 'configuration'
-                ? 'Gemini configuration unavailable'
-                : err instanceof GeminiFailure && err.code === 'response'
-                  ? 'Gemini response could not be validated'
-                  : 'Gemini request unavailable') + ' • local rules'
+            fallback = analysisFailureMode(err)
           }
         } finally {
           abuse.finish(reservation, succeeded)

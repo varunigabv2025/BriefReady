@@ -1,6 +1,6 @@
 # BriefReady intelligence verification
 
-For the current independently verified application commit, source archive SHA-256, 306 automated tests, 58 browser executions and outstanding hosting gates, see [production verification](PRODUCTION_VERIFICATION.md). This file retains the historical UX and separately credentialed local Windows records; it is not an independent live audit of the published Git commit.
+For the original independently verified synchronization commit, source archive SHA-256, 306 automated tests, 58 browser executions and outstanding hosting gates, see [production verification](PRODUCTION_VERIFICATION.md). See [PR #2 review verification](PR2_REVIEW_VERIFICATION.md) for the later messaging and CI fixes. This file retains the historical UX and separately credentialed local Windows records; it is not an independent live audit of the published Git commit.
 
 ## Historical V4 UX and intelligence verification
 

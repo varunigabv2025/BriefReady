@@ -1,0 +1,58 @@
+name: BriefReady verification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [production/gemini-verified]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: briefready-verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: TypeScript, lint, tests, builds and HTTP security
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BRIEFREADY_TEST_NO_KEY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --include=dev
+      - run: npm run check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:hosted
+      - run: npm run test:abuse
+      - run: npm run test:production
+      - run: npm run test:http
+      - run: npm run test:http-isolation
+
+  browser:
+    name: Chromium hosted, standalone and production regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --include=dev
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run build:hosted
+      - run: node scripts/verify-browser.mjs

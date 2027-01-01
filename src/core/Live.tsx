@@ -25,7 +25,7 @@ import { Studio } from '../scenes/Studio'
 import { Brand, icons, Modal } from '../ui/parts'
 import { original } from '../fixtures/case'
 import { QuestionDesk } from './QuestionDesk'
-import { analysisMode } from './analysisMode'
+import { analysisMode, AnalysisHttpFailure, httpAnalysisFallback } from './analysisMode'
 import { Overview, stationNames, Journey } from './Journey'
 import { stations } from '../fixtures/case'
 import './live.css'
@@ -52,6 +52,12 @@ async function api(path: string, body: object, signal: AbortSignal) {
       problem.message = result.error
       throw problem
     }
+  }
+  if (!res.ok && path === 'analyze') {
+    const result = res.status === 429 || res.status === 503
+      ? await res.json().catch(() => null)
+      : null
+    throw new AnalysisHttpFailure(httpAnalysisFallback(res.status, result?.error, 'consent' in body && body.consent === true))
   }
   if (!res.ok && (res.status === 429 || res.status === 503)) {
     const result = await res.json()
@@ -288,7 +294,7 @@ export function Live({ exit, initial }: { exit: () => void; initial?: Session })
           docs,
           name,
           undefined,
-          local ? 'Offline • local rules' : 'Service unavailable • local rules',
+          local ? 'Offline • local rules' : cause instanceof AnalysisHttpFailure ? cause.mode : 'Service unavailable • local rules',
         )
       }
       if (signal.aborted) return
@@ -387,7 +393,16 @@ export function Live({ exit, initial }: { exit: () => void; initial?: Session })
       return
     run(async (signal) => {
       setUpdateMessage('')
-      const fresh = validate(await api('analyze', { docs: v.docs, name: s.name, consent: true }, signal))
+      let fresh: Session
+      try {
+        fresh = validate(await api('analyze', { docs: v.docs, name: s.name, consent: true }, signal))
+      } catch (cause) {
+        if (signal.aborted) return
+        if (cause instanceof NoProjectScope) throw cause
+        const failed = cause instanceof AnalysisHttpFailure ? cause.mode : 'Service unavailable • local rules'
+        setUpdateMessage(analysisMode(failed).detail)
+        return
+      }
       if (signal.aborted) return
       const outcome = analysisMode(fresh.mode)
       if (!outcome.live) {
@@ -671,7 +686,7 @@ export function Live({ exit, initial }: { exit: () => void; initial?: Session })
               {processing && (screen === 0 || screen === 1 || screen === 7) && (
                 <div className="processing">
                   <b>{processing.label}</b>
-                  <span>{processing.detail}</span>
+                  <span aria-live="polite">{processing.detail}</span>
                   {!local && !processing.live && (screen === 0 || screen === 1) && (
                     <button className="link" disabled={busy || !!pending.length} onClick={retryAI}>
                       Retry with AI

@@ -44,6 +44,18 @@ export function providerIssue(error: unknown) {
     )[error.code]
   return error.message
 }
+// Stable, non-sensitive analysis status only. Never put upstream details in a saved brief.
+export function analysisFailureMode(error: unknown) {
+  let reason = 'Gemini request unavailable'
+  if (error instanceof GeminiFailure) {
+    if (error.code === 'configuration') reason = 'Gemini configuration unavailable'
+    else if (error.code === 'response') reason = 'Gemini response could not be validated'
+    else if (error.code === 'timeout') reason = 'Gemini request timed out'
+    else if (error.code === 'http' && error.status === 429) reason = 'Gemini provider rate limited'
+    else if (error.code === 'http' && error.status === 503) reason = 'Gemini service unavailable'
+  }
+  return reason + ' • local rules'
+}
 export const redact = redactPrivate
 function safeProviderDetail(error: unknown, key: string) {
   const message = (error as { message?: unknown } | undefined)?.message

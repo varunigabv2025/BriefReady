@@ -1,8 +1,8 @@
 # BriefReady — production verification
 
-## Current verified application baseline (PR #2)
+## Original independently verified application synchronization baseline (PR #2)
 
-Reconciled January 2, 2027. This report distinguishes the independently tested local source, the previously recorded credentialed Windows audit, and unverified hosting behavior. The documentation-only reconciliation does not change or retest application code.
+Reconciled January 2, 2027. For the subsequent targeted review fixes and their verification, see [PR #2 review verification](PR2_REVIEW_VERIFICATION.md). This report distinguishes the independently tested local source, the previously recorded credentialed Windows audit, and unverified hosting behavior. The documentation-only reconciliation does not change or retest application code.
 
 | Identifier | Value |
 |---|---|
@@ -11,7 +11,7 @@ Reconciled January 2, 2027. This report distinguishes the independently tested l
 | Source archive | `BriefReady_Latest_Verified.zip` |
 | Source archive SHA-256 | `01d26bc57eddead9618ff57f535bda782b3280df2f858ea5cc4f532cc8cd461c` |
 
-The archive checksum identifies the uploaded ZIP bytes, not a Git commit or tree. The synchronization run installed from the included lockfile, tested the candidate locally, and compared its source tree with the published application commit. Subsequent documentation-only commits do not change that application baseline. The archive checksum was rechecked during reconciliation.
+The archive checksum identifies the uploaded ZIP bytes, not a Git commit or tree. The synchronization run installed from the included lockfile, tested the candidate locally, and compared its source tree with the published application commit. The subsequent documentation-only commit preserved that application baseline; the later targeted review fixes are verified separately. The archive checksum was rechecked during reconciliation.
 
 ### Independently verified local synchronization results
 
@@ -34,7 +34,7 @@ These are recorded synchronization results, not newly executed tests in this doc
 
 The January 2 local Windows report documents `gemini-3.5-flash-lite` succeeding on eight provider attempts (eight successes, zero failures), five synthetic media fixtures, structured extraction and deterministic assertions for all seven intelligence engines. See [intelligence verification](INTELLIGENCE_VERIFICATION.md) for the scope and distinction between provider calls, core assertions and simulated reviewer actions. No authorized key was available for the independent GitHub synchronization run; credentialed live Gemini execution against the exact GitHub commit has **not** been independently repeated.
 
-### Current security and deployment gates
+### Security and deployment gates (still applicable)
 
 - Vercel is the intended frontend host (split `dist-hosted` build); Render is the intended backend (protected same-origin proxy routes). The original standalone HTML build remains available. No hosted deployment or public-production readiness is claimed.
 - Gmail read-only access is separate from Google identity. The active grant expires at the earlier of five minutes from successful authorization and Google's token expiry; repeated searches/imports do not extend it. Closing the import dialog preserves it, while explicit disconnect or leaving the composer requests server cleanup. Server restart discards in-memory access; if cleanup cannot reach the server, the fixed expiry remains enforced. The intended 30-minute constant is not the active limit.

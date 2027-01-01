@@ -1,6 +1,6 @@
 # Production deployment preparation — Vercel + Render
 
-**Status: configuration prepared; candidate published for review in [PR #2](https://github.com/varunigabv2025/BriefReady/pull/2), not deployed or cleared for public production.** Do not provision or deploy before explicit maintainer approval. See [current production verification](PRODUCTION_VERIFICATION.md) for the verified application commit, separate source ZIP checksum, 306/306 automated tests, 58/58 browser executions and outstanding independent live/staging checks.
+**Status: configuration prepared; candidate published for review in [PR #2](https://github.com/varunigabv2025/BriefReady/pull/2), not deployed or cleared for public production.** Do not provision or deploy before explicit maintainer approval. See [current production verification](PRODUCTION_VERIFICATION.md) for the original synchronization commit, separate source ZIP checksum and outstanding independent live/staging checks. See [PR #2 review verification](PR2_REVIEW_VERIFICATION.md) for the later review-fix checks and CI.
 
 ## Architecture
 
