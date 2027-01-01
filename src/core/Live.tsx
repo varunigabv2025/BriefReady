@@ -1,5 +1,6 @@
 import { NoProjectScope } from './evidence'
 import { CalendarButton, ProjectTools } from '../ui/ProjectTools'
+import { AccountButton } from '../ui/AccountButton'
 import { EvidenceSignal } from '../ui/EvidenceSignal'
 import { currentAccount, signOut } from './account'
 import { logoutGoogleSession } from '../ui/google'
@@ -521,7 +522,7 @@ export function Live({ exit, initial }: { exit: () => void; initial?: Session })
       <header>
         <Brand home={() => leave()} />
         <nav aria-label="Workspace">
-          {currentAccount() && <button disabled={busy} onClick={() => void leave(true)}>Sign out</button>}
+          {currentAccount() && <AccountButton disabled={busy} onWorkspaceLogout={() => void leave(true)} />}
           <button disabled={busy} onClick={sessions}>
             Projects
           </button>

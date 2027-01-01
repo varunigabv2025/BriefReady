@@ -7,6 +7,9 @@ export class AnalysisHttpFailure extends Error {
 }
 
 export function httpAnalysisFallback(status: number, error?: unknown, consent = true) {
+  if (status === 403) return 'Analysis routing rejected • local rules'
+  if (status === 404) return 'Analysis endpoint not found • local rules'
+  if (status === 502) return 'Analysis gateway unavailable • local rules'
   if (status === 429)
     return error === 'AI request limit reached. Try again later.'
       ? 'Gemini request limit reached • local rules'
@@ -32,7 +35,13 @@ export function analysisMode(mode: string) {
       live: true,
     }
   }
-  const reason = /Gemini request limit reached/i.test(mode)
+  const reason = /Analysis routing rejected/i.test(mode)
+    ? 'The backend rejected the request. Check the deployed frontend origin and shared proxy configuration. '
+    : /Analysis endpoint not found/i.test(mode)
+      ? 'The analysis endpoint was not found. Check backend routing. '
+      : /Analysis gateway unavailable/i.test(mode)
+        ? 'The gateway could not reach the analysis backend. Retry after it wakes. '
+        : /Gemini request limit reached/i.test(mode)
     ? 'BriefReady’s Gemini request limit was reached. Wait before retrying. '
     : /Gemini provider rate limited/i.test(mode)
       ? 'Gemini’s provider quota or rate limit was reached. Wait before retrying. '
