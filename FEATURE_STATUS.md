@@ -19,7 +19,7 @@ BriefReady is a guest-first investigation workspace with browser-local projects.
 | Media extraction | PNG, JPEG, WAV, MP3 and MP4 routes; extracted text/transcripts are review-gated. Five bundled synthetic fixtures passed the live audit. |
 | Persistence and exports | Browser-backed project persistence, recovery copies, JSON and PDF exports. The standalone built HTML supports offline text analysis and downloads. |
 | Dharsitha modules | Shared contracts and adapters preserved. Sample library, industry suggestions, deliverables, criteria panel, contact previews, Markdown/plain-text exports and Evaluation Lab are integrated. See [integration record](docs/partner-module-integration.md). |
-| Google/Gmail/calendar | Google identity and separate read-only Gmail access, search, import, replacement/removal, five-minute fixed grant; local deadline calendar and ICS download. Real OAuth/Gmail and hosted cookies pending. |
+| Google/Gmail/calendar | Google identity and separate read-only Gmail access, search, import, replacement/removal, five-minute maximum grant consumed on successful retrieval or confirmed closure; authorized testing accounts only, .eml and fictional demo alternatives; local deadline calendar and ICS download. Real OAuth/Gmail and hosted cookies pending. |
 | Abuse protection | Signed guest and verified Google-subject quotas, persistent transactional SQLite state, emergency AI disable and concurrency controls; single-instance only. Hosted disk recovery and multi-instance behavior are not verified. |
 | Evaluation | Evaluation and benchmark tooling remains available. The V4 live smoke/audit is not an independent accuracy benchmark. |
 

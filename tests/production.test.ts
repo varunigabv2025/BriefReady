@@ -134,7 +134,10 @@ describe('synthetic Gmail OAuth and session security', () => {
   it('separates scopes and uses secure state cookies', async () => {
     const {result} = await start()
     expect(result.headers.get('Set-Cookie')).toMatch(/HttpOnly; SameSite=Lax; Path=\/google\/callback; Max-Age=300; Secure/)
-    expect((result.value as {url:string}).url).toContain('gmail.readonly')
+    const url = new URL((result.value as {url:string}).url)
+    expect(url.searchParams.get('scope')).toBe('https://www.googleapis.com/auth/gmail.readonly')
+    expect(url.searchParams.get('code_challenge')).toBe('synthetic-challenge')
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256')
     const login=await action({action:'login'})
     expect((login.value as {url:string}).url).not.toContain('gmail.readonly')
   })
@@ -145,15 +148,15 @@ describe('synthetic Gmail OAuth and session security', () => {
     expect(mocks.getToken).not.toHaveBeenCalled()
     await callback(request(url,cookie),response().res,config())
     await callback(request(url,cookie),response().res,config())
-    expect(mocks.getToken).toHaveBeenCalledTimes(1)
+    expect(mocks.getToken).toHaveBeenCalledExactlyOnceWith({code:'synthetic',codeVerifier:'synthetic-verifier'})
     const {handle,mail}=await finish()
     expect(mail).not.toBe('briefready_mail='+handle)
     expect((await action({action:'search',handle})).status).toBe(401)
     expect((await action({action:'close',handle},mail)).status).toBe(200)
     expect((await action({action:'search',handle},mail)).status).toBe(401)
   })
-  it('keeps Gmail available across repeated searches and three message imports', async () => {
-    const {handle,mail}=await finish()
+  it('permits repeated searches but consumes each grant after one selected message', async () => {
+    let {handle,mail}=await finish()
     const fetcher=vi.fn(async (url:string) => {
       const requestUrl=new URL(url)
       const id=requestUrl.pathname.split('/').pop()!
@@ -177,9 +180,67 @@ describe('synthetic Gmail OAuth and session security', () => {
       const data=(imported.value as {data:string}).data
       expect(Buffer.from(data,'base64').toString()).toContain('Build '+id+'.')
       expect(JSON.stringify(imported.value)).not.toContain('synthetic-token')
-      expect((await action({action:'search',handle},mail)).status).toBe(200)
+      expect(imported.headers.get('Set-Cookie')).toMatch(/briefready_mail=; HttpOnly; SameSite=Lax; Path=\/api\/google; Max-Age=0; Secure/)
+      const calls=fetcher.mock.calls.length
+      expect((await action({action:'search',handle},mail)).status).toBe(401)
+      expect((await action({action:'import',handle,id},mail)).status).toBe(401)
+      expect(fetcher).toHaveBeenCalledTimes(calls)
+      if (id !== 'three') {
+        const fresh=await finish()
+        expect(fresh.handle).not.toBe(handle)
+        ;({handle,mail}=fresh)
+        expect((await action({action:'search',handle},mail)).status).toBe(200)
+      }
     }
     expect(fetcher.mock.calls.filter(([url])=>String(url).includes('format=raw'))).toHaveLength(3)
+  })
+  it('blocks concurrent retrievals and invalidates an in-flight import on close', async () => {
+    const {handle,mail}=await finish()
+    let complete!: (response: Response) => void
+    let started!: () => void
+    let signal: AbortSignal | null | undefined
+    const rawStarted=new Promise<void>(resolve=>{started=resolve})
+    const fetcher=vi.fn(async (url:string, init?:RequestInit) => {
+      if (url.includes('format=metadata'))
+        return Response.json({payload:{headers:[{name:'Subject',value:'Synthetic'}]},sizeEstimate:30})
+      if (url.includes('format=raw')) {
+        signal=init?.signal
+        started()
+        return new Promise<Response>(resolve=>{complete=resolve})
+      }
+      return Response.json({messages:[{id:'allowed'}]})
+    })
+    vi.stubGlobal('fetch',fetcher)
+    await action({action:'search',handle},mail)
+    const retrieval=action({action:'import',handle,id:'allowed'},mail)
+    await rawStarted
+    expect((await action({action:'import',handle,id:'allowed'},mail)).status).toBe(409)
+    expect(fetcher.mock.calls.filter(([url])=>url.includes('format=raw'))).toHaveLength(1)
+    expect((await action({action:'close',handle},mail)).status).toBe(200)
+    expect(signal?.aborted).toBe(true)
+    complete(Response.json({raw:Buffer.from('Subject: Synthetic\r\n\r\nBuild a site.').toString('base64url')}))
+    const result=await retrieval
+    expect(result.status).toBe(401)
+    expect(result.value).not.toHaveProperty('data')
+    expect((await action({action:'search',handle},mail)).status).toBe(401)
+  })
+  it('does not return a selected message if the grant expires during retrieval', async () => {
+    vi.useFakeTimers({toFake:['Date']})
+    const {handle,mail}=await finish()
+    vi.stubGlobal('fetch',vi.fn(async (url:string) => {
+      if (url.includes('format=metadata'))
+        return Response.json({payload:{headers:[{name:'Subject',value:'Synthetic'}]},sizeEstimate:30})
+      if (url.includes('format=raw')) {
+        vi.setSystemTime(Date.now()+300001)
+        return Response.json({raw:Buffer.from('Subject: Synthetic\r\n\r\nBuild a site.').toString('base64url')})
+      }
+      return Response.json({messages:[{id:'allowed'}]})
+    }))
+    await action({action:'search',handle},mail)
+    const result=await action({action:'import',handle,id:'allowed'},mail)
+    expect(result.status).toBe(401)
+    expect(result.value).not.toHaveProperty('data')
+    expect((await action({action:'search',handle},mail)).status).toBe(401)
   })
   it('preserves a valid session after failed message retrieval', async () => {
     const {handle,mail}=await finish()
@@ -305,7 +366,7 @@ describe('synthetic Gmail OAuth and session security', () => {
     vi.setSystemTime(Date.now()+300001)
     expect((await action({action:'search',handle},mail)).status).toBe(401)
   })
-  it('does not extend the five-minute expiry after searching or importing', async () => {
+  it('does not extend the five-minute expiry after searching', async () => {
     vi.useFakeTimers({toFake:['Date']})
     const now=Date.now()
     const {handle,mail}=await finish()
@@ -318,7 +379,7 @@ describe('synthetic Gmail OAuth and session security', () => {
     }))
     vi.setSystemTime(now+240000)
     expect((await action({action:'search',handle},mail)).status).toBe(200)
-    expect((await action({action:'import',handle,id:'allowed'},mail)).status).toBe(200)
+    expect((await action({action:'search',handle},mail)).status).toBe(200)
     vi.setSystemTime(now+300001)
     expect((await action({action:'search',handle},mail)).status).toBe(401)
   })

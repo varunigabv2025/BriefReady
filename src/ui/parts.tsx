@@ -84,8 +84,12 @@ export function Modal({
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current!
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     el.showModal()
-    return () => el.close()
+    return () => {
+      el.close()
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog
