@@ -1,0 +1,60 @@
+{
+  "baselineRaw": 6822948,
+  "baselineGzip": 3369288,
+  "results": {
+    "baseline": [
+      {
+        "readyMs": 4458,
+        "loadMs": 1282,
+        "bytes": 6823248
+      },
+      {
+        "readyMs": 2019,
+        "loadMs": 592,
+        "bytes": 6823248
+      },
+      {
+        "readyMs": 1421,
+        "loadMs": 440,
+        "bytes": 6823248
+      },
+      {
+        "readyMs": 2407,
+        "loadMs": 562,
+        "bytes": 6823248
+      },
+      {
+        "readyMs": 1816,
+        "loadMs": 513,
+        "bytes": 6823248
+      }
+    ],
+    "hosted": [
+      {
+        "readyMs": 940,
+        "loadMs": 246,
+        "bytes": 3082120
+      },
+      {
+        "readyMs": 1357,
+        "loadMs": 1014,
+        "bytes": 2583192
+      },
+      {
+        "readyMs": 605,
+        "loadMs": 348,
+        "bytes": 2583192
+      },
+      {
+        "readyMs": 684,
+        "loadMs": 293,
+        "bytes": 2583192
+      },
+      {
+        "readyMs": 456,
+        "loadMs": 152,
+        "bytes": 2583192
+      }
+    ]
+  }
+}

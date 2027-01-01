@@ -4,7 +4,6 @@ import {
   briefDocument,
   developerSpecification,
   approveBrief,
-  approveCheck,
   recordPassedCheck,
 } from './briefDocument'
 import type { Session } from './contracts'
@@ -23,12 +22,14 @@ export function Pack({
   draft,
   rename,
   busy,
+  requestCheckApproval,
 }: {
   s: Session
   commit: (x: Session) => void
   draft: { current: Editorial | undefined }
   rename: (name: string) => void
   busy: boolean
+  requestCheckApproval: (id: string) => void
 }) {
   const version = head(s)
   const data = brief(s)
@@ -353,12 +354,9 @@ export function Pack({
                       <button
                         className="link"
                         disabled={busy}
-                        onClick={() => {
-                          if (confirm('Has the client approved this check?'))
-                            change(() => approveCheck(s, check.id))
-                        }}
+                        onClick={() => requestCheckApproval(check.id)}
                       >
-                        Record criterion approval
+                        Record client approval
                       </button>
                     )}
                     {check.origin === 'approved' && check.result === 'No result recorded' && (

@@ -1,191 +1,60 @@
-
 import type { Partners } from '../core/adapters'
+import type { R } from '../core/contracts'
 import { Badge } from '../ui/parts'
 
-type CriteriaProps = Parameters<
-  NonNullable<Partners['AcceptanceCriteriaPanel']>
->[0]
-
-type Criterion = CriteriaProps['items'][number]
-
-const originLabels: Record<
-  Criterion['origin'],
-  string
-> = {
-  proposed: 'Proposed',
-  approved: 'User-approved',
-  client: 'Client-supplied',
-  'AI proposal': 'AI proposal',
+type CriteriaProps = Parameters<Partners['AcceptanceCriteriaPanel']>[0] & {
+  busy?: boolean
+  requirements?: readonly Pick<R, 'id' | 'label'>[]
 }
 
-export const AcceptanceCriteriaPanel = ({
-  items,
-  onApprove,
-}: CriteriaProps) => {
-  const summaries = [
-    {
-      label: 'Total criteria',
-      value: items.length,
-    },
-    {
-      label: 'Proposed',
-      value: items.filter(
-        item => item.origin === 'proposed',
-      ).length,
-    },
-    {
-      label: 'User-approved',
-      value: items.filter(
-        item => item.origin === 'approved',
-      ).length,
-    },
-    {
-      label: 'Client-supplied',
-      value: items.filter(
-        item => item.origin === 'client',
-      ).length,
-    },
-    {
-      label: 'AI proposals',
-      value: items.filter(
-        item => item.origin === 'AI proposal',
-      ).length,
-    },
-  ]
+const originLabels = {
+  proposed: 'Suggested',
+  approved: 'Approval recorded',
+  client: 'From the client',
+  'AI proposal': 'Suggested by AI',
+} as const
+
+export function AcceptanceCriteriaPanel({ items, onApprove, requirements = [], busy = false }: CriteriaProps) {
+  const names = new Map(requirements.map((requirement) => [requirement.id, requirement.label]))
 
   return (
-    <section
-      aria-label="Acceptance criteria"
-      style={{ minWidth: 0 }}
-    >
-      <h2>Acceptance criteria</h2>
-
-      <p>
-        Review how each requirement should be
-        evaluated and track its approval status.
-      </p>
-
-      <div
-        className="row wrap"
-        style={{ gap: 12, marginBlock: 16 }}
-      >
-        {summaries.map(summary => (
-          <div
-            className="well"
-            key={summary.label}
-            style={{
-              flex: '1 1 110px',
-              padding: 14,
-              minWidth: 0,
-              overflowWrap: 'anywhere',
-            }}
-          >
-            <div>{summary.label}</div>
-
-            <strong style={{ fontSize: '1.5rem' }}>
-              {summary.value}
-            </strong>
-          </div>
-        ))}
-      </div>
-
+    <section aria-label="Completion checklist" className="completionChecks">
+      <p>Use these checks to decide whether the finished work meets the client’s request.
+        Record client approval after the client agrees to a check.</p>
       {items.length === 0 ? (
-        <div className="well" role="status">
-          <strong>
-            No acceptance criteria available
-          </strong>
-
-          <p>
-            Acceptance criteria will appear when
-            supplied by the brief.
-          </p>
-        </div>
+        <p className="well" role="status">No completion checks yet. Review what the client has confirmed first.</p>
       ) : (
-        <ul
-          style={{
-            listStyle: 'none',
-            padding: 0,
-            margin: 0,
-            display: 'grid',
-            gap: 12,
-          }}
-        >
-          {items.map(item => (
-            <li
-              key={item.id}
-              className="well"
-              style={{
-                padding: 16,
-                minWidth: 0,
-                overflowWrap: 'anywhere',
-              }}
-            >
-              <div
-                className="row between wrap"
-                style={{ gap: 12 }}
-              >
-                <strong>{item.id}</strong>
-
-                <Badge
-                  s={originLabels[item.origin]}
-                />
-              </div>
-
-              <div style={{ marginTop: 12 }}>
-                <strong>Requirement: </strong>
-                <span>{item.requirement}</span>
-              </div>
-
-              <div style={{ marginTop: 12 }}>
-                <strong>Acceptance condition</strong>
-
-                <p
-                  style={{
-                    whiteSpace: 'pre-wrap',
-                    overflowWrap: 'anywhere',
-                  }}
-                >
-                  {item.test}
-                </p>
-              </div>
-
-              {item.origin === 'proposed' ? (
-                <button
-                  type="button"
-                  className="btn primary"
-                  aria-label={
-                    `Request approval for ${item.id}`
-                  }
-                  onClick={() => onApprove(item.id)}
-                >
-                  Request approval
-                </button>
-              ) : (
-                <p style={{ fontSize: '0.85rem' }}>
-                  {item.origin === 'approved'
-                    ? 'Recorded as user-approved.'
-                    : item.origin === 'client'
-                      ? 'Supplied by the client; approval is recorded separately.'
-                      : 'AI proposal awaiting review.'}
-                </p>
-              )}
-            </li>
-          ))}
+        <ul>
+          {items.map((item) => {
+            const label = names.get(item.requirement) ?? 'Project requirement'
+            return (
+              <li className="well" key={item.id}>
+                <div className="row between wrap">
+                  <h2>{label}</h2>
+                  <Badge s={originLabels[item.origin]} />
+                </div>
+                <p>{item.test}</p>
+                {item.origin === 'proposed' && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="btn"
+                    aria-label={'Record client approval for ' + label + ' (' + item.id + ')'}
+                    onClick={() => onApprove(item.id)}
+                  >
+                    Record client approval
+                  </button>
+                )}
+                <details className="fold">
+                  <summary>Technical reference</summary>
+                  <p>Check {item.id} · Requirement <span>{item.requirement}</span></p>
+                </details>
+              </li>
+            )
+          })}
         </ul>
       )}
-
-      <p
-        style={{
-          fontSize: '0.85rem',
-          marginTop: 16,
-        }}
-      >
-        Approval requests do not automatically
-        change criterion status. Status updates
-        must come from the parent application.
-        Approval does not prove that an acceptance
-        condition has passed.
-      </p>
+      <p className="muted">Approval records agreement on the check. Record test results separately in the project brief.</p>
     </section>
   )
 }

@@ -1,0 +1,343 @@
+.app.live {
+  --text: #f5eee3;
+  --sub: #c7bfb4;
+  --gold: #ebc78d;
+  --brass: #eec98d;
+  --line: #d6c4a036;
+  --panel: #151515f7;
+  --well: #202020;
+  --soft: #ffffff08;
+  --ink: #19150f;
+  --focus: #f8d69b;
+}
+
+.live .studio:after {
+  background: linear-gradient(120deg, #080808ec, #101011c4 65%, #111112ce);
+}
+
+.live.room .studio:after {
+  background: linear-gradient(#0a0a0bd4, #0b0b0b2e 45%, #090909d9);
+}
+
+.live .station {
+  padding-top: 12px;
+  padding-bottom: max(26px, env(safe-area-inset-bottom));
+}
+
+.live .caseDock {
+  position: static;
+  border-top: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 14px 0 0;
+}
+
+.live .stationHead:has(.processing) {
+  padding-bottom: 14px;
+}
+
+.live :focus-visible {
+  outline-color: var(--focus);
+}
+
+.live .progressSteps > [aria-current] span {
+  color: var(--ink);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.live .entry {
+  order: 0;
+  color: var(--text);
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.live .entry :is(small, .example, button.fileJump) {
+  color: var(--brass);
+}
+
+.live .entry :is(input, textarea, select) {
+  background: #151515;
+  color: var(--text);
+  border-color: #8f827255;
+  color-scheme: dark;
+}
+
+.live .entry textarea {
+  font: inherit;
+  line-height: 1.65;
+}
+
+.live .entry ::placeholder {
+  color: var(--sub);
+}
+
+.live .entry :focus-visible {
+  outline-color: var(--focus);
+}
+
+.live .entry .primary {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.live .entry .primary:hover:not(:disabled) {
+  background: #f7d79e;
+}
+
+.live .entry .primary:disabled {
+  background: #434039;
+  color: #d0c5b3;
+}
+
+.live .entry .fileJump:hover {
+  color: #fff1d8;
+}
+
+.live .notice[role='status'] {
+  background: #242320;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+}
+
+.scopeIntro {
+  margin-bottom: 20px;
+}
+
+.scopeIntro h2 {
+  font: 400 clamp(30px, 4vw, 50px)/1.06 var(--serif);
+  margin: 0 0 10px;
+}
+
+.scopeIntro > p,
+.scopeIntro .scopeRows {
+  max-width: 76ch;
+}
+
+.scopeIntro .scopeRows li {
+  border-top: 0;
+}
+
+.scopeLayout {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 13px;
+}
+
+.scopePanel {
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(14px, 2vw, 24px);
+  min-width: 0;
+}
+
+.scopePanel h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 8px;
+}
+
+.scopePanel h3 svg {
+  width: 20px;
+  height: 20px;
+  color: var(--brass);
+}
+
+.scopeRequired h3 svg {
+  color: #a9ceb5;
+}
+
+.scopeExcluded h3 svg {
+  color: #e1a8a2;
+}
+
+.scopePanel p {
+  color: var(--sub);
+  margin: 5px 0 0;
+}
+
+.live .scopeRows,
+.live .nextQuestions,
+.live .blockerList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.live .scopeRows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  border-top: 1px solid var(--line);
+  padding: 5px 0;
+}
+
+.live .scopeRows li > div {
+  min-width: 0;
+}
+
+.live .sourceLink {
+  flex-shrink: 0;
+  font-size: 12px;
+  gap: 3px;
+}
+
+.scopeStatus {
+  display: block;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--brass);
+  margin-bottom: 2px;
+}
+
+.scopeTiming {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+
+.scopeTiming > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 22px;
+}
+
+.scopeTiming .scopeRows li {
+  border-top: 0;
+}
+
+.scopeQuestions {
+  grid-column: 1 / -1;
+}
+
+.live .nextQuestions li {
+  display: block;
+}
+
+.live .nextQuestions button,
+.live .blockerList button {
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.dependencySummary p {
+  margin: 6px 0;
+  color: var(--sub);
+}
+
+.dependencySummary strong {
+  color: var(--text);
+}
+
+.blockerList li {
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+
+.blockerList li p {
+  margin-top: 0;
+}
+
+.live .graphKey {
+  margin: 3px 0 8px;
+}
+
+.live .dependencyLayout .graph {
+  background: #161616;
+  color: var(--text);
+  height: clamp(380px, 58vh, 640px);
+}
+
+.live .dependencyLayout .graph::before {
+  display: none;
+}
+
+.live .dependencyLayout .react-flow__node {
+  width: 210px;
+  background: #282828;
+  border-color: #827464;
+}
+
+.live .dependencyLayout .react-flow__node.Blocked {
+  border-color: #c89272;
+}
+
+.live .dependencyLayout .react-flow__node.chosen {
+  border-color: var(--gold);
+  background: #3d352b;
+}
+
+.live .dependencyLayout .nodeLabel b {
+  font-size: 16px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.live .dependencyLayout .nodeLabel small {
+  color: var(--brass);
+}
+
+.live .dependencyLayout .inspector h3 {
+  margin: 5px 0 10px;
+}
+
+.live .dependencyLayout .dep {
+  width: 100%;
+  display: grid;
+  justify-content: stretch;
+  gap: 3px;
+  text-align: left;
+}
+
+.live .dependencyLayout .dep small {
+  font-family: inherit;
+  letter-spacing: 0;
+  color: var(--sub);
+}
+
+.live .review .folio p {
+  margin: 12px 0 0;
+}
+
+@media (max-width: 680px) {
+  .scopeLayout,
+  .scopeTiming {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scopeTiming > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 10px 0 0;
+  }
+
+  .live .scopeRows li {
+    min-height: 48px;
+    gap: 7px 10px;
+    padding: 3px 0;
+  }
+
+  .live .scopeRows .sourceLink {
+    padding: 0;
+    min-height: 42px;
+  }
+
+  .live .stationHead h1 {
+    font-size: clamp(32px, 9vw, 40px);
+  }
+
+  .live .dependencyLayout .graph {
+    height: 360px;
+  }
+}

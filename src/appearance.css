@@ -1,0 +1,676 @@
+.app,
+.app.live {
+  color-scheme: dark;
+  --page: #10141c;
+  --panel: #181e29;
+  --well: #212936;
+  --field: #121822;
+  --text: #f5f3ee;
+  --sub: #c2cad6;
+  --line: #8795ad45;
+  --gold: #f2d7a5;
+  --brass: #f2d7a5;
+  --soft: #cbd6e710;
+  --ink: #211d16;
+  --focus: #f2d7a5;
+  --action-hover: #ffe8bc;
+  --semantic-good: #acd8c4;
+  --semantic-excluded: #f0b8b1;
+}
+
+.app.light,
+.app.live.light {
+  color-scheme: light;
+  --page: #eeebe3;
+  --panel: #fffdf7;
+  --well: #f5f2ea;
+  --field: #fffdf8;
+  --text: #24231f;
+  --sub: #56534c;
+  --line: #6f645950;
+  --gold: #77501c;
+  --brass: #77501c;
+  --soft: #423c310c;
+  --ink: #fffdf7;
+  --focus: #865b24;
+  --action-hover: #603e13;
+  --semantic-good: #25634d;
+  --semantic-excluded: #974839;
+}
+
+.app .studio {
+  background: var(--page);
+  filter: none;
+}
+
+.app:is(.landing, .workspace, .directory, .room) .studio:after {
+  background: linear-gradient(110deg, #0b101aef 0%, #111827d9 49%, #15203073 100%);
+}
+
+.app.landing .studio:after {
+  background:
+    linear-gradient(90deg, #0b101bed 0%, #121a2aed 34%, #16223285 72%, #13203338 100%),
+    linear-gradient(0deg, #0a1020bd, transparent 40%);
+}
+
+.app:is(.workspace, .directory) .studio:after {
+  background: linear-gradient(110deg, #10141cf5, #141b28eb 65%, #182232c4);
+}
+
+.app.light:is(.landing, .workspace, .room, .directory) .studio:after {
+  background: linear-gradient(105deg, #f8f5ebfa 0%, #f8f5ebf2 51%, #eeeadcd6 100%);
+}
+
+.app.light.landing .studio:after {
+  background:
+    linear-gradient(90deg, #fcf9f0f7 0%, #faf6ebf5 43%, #f1ead9ad 73%, #ebdfc78f 100%),
+    linear-gradient(0deg, #f2ece5cc, transparent 42%);
+}
+
+.app .hero h1 {
+  color: var(--text);
+}
+
+.app.landing .hero h1 em,
+.app .hero .eyebrow,
+.app .actions .secondary svg {
+  color: var(--brass);
+}
+
+.app.light .hero h1 {
+  text-shadow: none;
+}
+
+.app .hero p {
+  color: var(--sub);
+  max-width: 51ch;
+}
+
+.app .primary,
+.app.live .entry .primary {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.app .primary:hover:not(:disabled),
+.app.live .entry .primary:hover:not(:disabled) {
+  background: var(--action-hover);
+  color: var(--ink);
+}
+
+.app :is(.primary, .secondary, .btn) {
+  box-shadow: none;
+}
+
+.app :is(.secondary, .guest) {
+  border-color: var(--line);
+  background: var(--panel);
+}
+
+.app .step0,
+.app .caseDock,
+.app .sourceNav {
+  background: var(--panel);
+}
+
+.app.live .caseDock {
+  background: transparent;
+}
+
+.app :is(input, textarea, select):not([type='checkbox']),
+.app.live .entry :is(input, textarea, select):not([type='checkbox']) {
+  background: var(--field);
+  border-color: var(--line);
+  color: var(--text);
+  color-scheme: inherit;
+}
+
+.app.live .entry .primary:disabled {
+  background: var(--soft);
+  color: var(--sub);
+  border-color: var(--line);
+}
+
+.app.live :is(.entry .fileJump, .entry button.fileJump):hover {
+  color: var(--text);
+}
+
+.app.live .notice[role='status'] {
+  background: var(--well);
+}
+
+.app .scopeRequired h3 svg {
+  color: var(--semantic-good);
+}
+
+.app .scopeExcluded h3 svg {
+  color: var(--semantic-excluded);
+}
+
+.app :is(.board, .graph) {
+  --text: #f5f3ee;
+  --sub: #c2cad6;
+  --line: #8795ad55;
+  --brass: #f2d7a5;
+  --gold: #f2d7a5;
+  background: #151e2c;
+}
+
+.app.live .dependencyLayout .graph {
+  background: #151e2c;
+}
+
+.app :is(.board, .graph) .sourceNav,
+.app .board .requirements button,
+.app .graph .react-flow__node,
+.app.live .dependencyLayout .react-flow__node {
+  background: #243144;
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.app .board .requirements button[aria-pressed='true'],
+.app .graph .react-flow__node.chosen,
+.app.live .dependencyLayout .react-flow__node.chosen {
+  background: #3b3730;
+  border-color: var(--brass);
+}
+
+.app.light :is(.board, .graph) {
+  --text: #24231f;
+  --sub: #56534c;
+  --line: #6f645970;
+  --brass: #77501c;
+  --gold: #77501c;
+  background: #eae5db;
+}
+
+.app.live.light .dependencyLayout .graph {
+  background: #ece7dc;
+}
+
+.app.light :is(.board, .graph) .sourceNav,
+.app.light .board .requirements button,
+.app.light .graph .react-flow__node,
+.app.live.light .dependencyLayout .react-flow__node {
+  background: #fffdf8;
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.app.light .board .requirements button[aria-pressed='true'],
+.app.light .graph .react-flow__node.chosen,
+.app.live.light .dependencyLayout .react-flow__node.chosen {
+  background: #f2e3c8;
+  border-color: var(--brass);
+}
+
+.app .board .requirements button span,
+.app .graph .nodeLabel :is(small, span) {
+  color: var(--brass);
+}
+
+.app.light .board .requirements button {
+  opacity: 1;
+}
+
+.app.light .hero footer,
+.app.light .hero footer span {
+  color: var(--sub);
+}
+
+.app.light .paper :is(input, textarea, select):not([type='checkbox']),
+.app .paper :is(input, textarea, select):not([type='checkbox']) {
+  background: #fff9ed;
+  border-color: #80644970;
+  color: #30251a;
+  color-scheme: light;
+}
+
+.app .contactPreview {
+  margin: 8px 0;
+}
+
+.contactPreview p {
+  margin: 0;
+  color: var(--sub);
+}
+
+.contactPreview pre {
+  margin: 8px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 16rem;
+  overflow: auto;
+  color: var(--text);
+}
+
+.settingsList .switch {
+  margin: 0;
+  padding: 12px 0;
+  align-items: start;
+}
+
+.settingsList .switch > span {
+  display: grid;
+  gap: 3px;
+  color: var(--text);
+}
+
+.settingsList .switch > span > span {
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.settingsList .switch input {
+  margin-block: 3px 0;
+  flex: none;
+}
+
+.settingsList + .link {
+  margin-top: 14px;
+}
+
+.live header nav .btn {
+  margin-block: 0;
+}
+
+.savedProjectsInfo {
+  color: var(--sub);
+  margin: 8px 0 16px;
+}
+
+.savedProjectsActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.live .savedProjectsActions .backupImport {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+  color: var(--text);
+}
+
+.backupImport input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.live .backupImport:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.live .savedProjectRow {
+  padding: 11px 14px;
+}
+
+.savedProjectName {
+  color: var(--text);
+  text-align: left;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.savedProjectTools {
+  gap: 5px 14px;
+}
+
+.savedProjectTools button,
+.live .savedProjectsClear {
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.savedProjectTools button:hover,
+.live .savedProjectsClear:hover {
+  color: var(--brass);
+}
+
+.app .brandMark {
+  width: clamp(31px, 3.1vw, 40px);
+  height: auto;
+  flex: none;
+}
+
+.landing .refinedHero h1 {
+  width: min(100%, 670px);
+  max-width: 100%;
+  font-size: clamp(40px, 4.8vw, 73px);
+  line-height: 1.02;
+  margin-block: 19px 21px;
+  text-wrap: initial;
+}
+
+.landing .refinedHero .heroText {
+  max-width: min(100%, 680px);
+}
+
+.landing .refinedHero p {
+  margin-bottom: 24px;
+}
+
+.live .requestFiles h2 {
+  margin-top: 0;
+}
+
+.live .requestFiles [hidden] {
+  display: none;
+}
+
+.attachedSources,
+.completionChecks ul {
+  list-style: none;
+  padding: 0;
+}
+
+.attachedSources li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.attachedSources button {
+  flex: none;
+}
+
+.completionChecks li {
+  padding: clamp(12px, 2vw, 20px);
+}
+
+.live .completionChecks h2 {
+  font: 700 17px/1.35 Manrope, sans-serif;
+  margin: 0;
+  max-width: 72ch;
+}
+
+.completionChecks .fold summary {
+  font-size: 13px;
+}
+
+@media (max-width: 620px) {
+  .landing .refinedHero h1 {
+    font-size: clamp(33px, 8.8vw, 43px);
+    margin-block: 14px 17px;
+  }
+}
+
+.live .entry .requestChooseFile {
+  color: var(--brass);
+  font-size: 13px;
+}
+
+.live .entry .requestFileStatus {
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+
+.app.room .studio::after {
+  background:
+    linear-gradient(180deg, #10192660 0%, transparent 25%, transparent 76%, #1019264d 100%),
+    linear-gradient(90deg, #19253618, transparent 45%, #19253615);
+}
+
+.app.room .studio :is(.plate, canvas) {
+  filter: brightness(1.29) saturate(1.07);
+}
+
+.app.light.room .studio::after {
+  background: linear-gradient(105deg, #f6f0df55, #f6f0df13 60%, #f6f0df4d);
+}
+
+.app.room .hotspot {
+  background: #142032e8;
+  border-color: #edce9290;
+}
+
+.app.light.room .hotspot {
+  background: #fff9efe8;
+  border-color: #77501c80;
+}
+
+.app.light.room .hotspot small {
+  color: #5f4a2f;
+}
+
+.app.light.room .roomTitle {
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: #fff8e9c9;
+  text-shadow: none;
+}
+
+.geminiOption {
+  padding: 10px 12px;
+  margin: 10px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--soft);
+}
+
+.live .entry .geminiOption .check {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin: 0;
+  padding: 3px 0;
+  min-height: 36px;
+  color: var(--text);
+}
+
+.live .entry .geminiOption input {
+  flex: none;
+  margin: 0;
+}
+
+.geminiOption p {
+  margin: 3px 0 0 26px;
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.checkApprovalDialog blockquote {
+  padding: 11px 14px;
+  margin: 8px 0 14px;
+  border-left: 2px solid var(--brass);
+  background: var(--soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.checkApprovalDialog .row {
+  margin-top: 15px;
+}
+
+.approvalError {
+  color: var(--semantic-excluded);
+}
+
+.approvalNotice {
+  padding: 9px 14px;
+  border-left: 2px solid var(--semantic-good);
+  background: var(--soft);
+  margin: 0 0 14px;
+}
+
+.app header nav.demoShortcuts,
+.live .projectShortcuts {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.app header nav.demoShortcuts button,
+.live .projectShortcuts button,
+.live .uploadChoices button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-size: 13px;
+  color: var(--text);
+  min-height: 40px;
+}
+.app :is(.demoShortcuts,.projectShortcuts,.uploadChoices) button:is(:hover,:focus-visible,[aria-current]) {
+  border-color: var(--brass);
+  color: var(--brass);
+}
+.app :is(.demoShortcuts,.projectShortcuts,.uploadChoices) svg {
+  flex: none;
+  color: var(--brass);
+}
+.live .projectShortcuts {width: 100%}
+.live .projectShortcuts button {flex: 1 1 auto}
+.live .requestComposer {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(295px, 1fr);
+  gap: 24px;
+  padding: clamp(14px, 2vw, 26px);
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.app.live .requestComposer .entry {
+  padding: 0;
+  margin: 0;
+  border: none;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.live .requestComposer .entry :is(textarea,input) {margin: 0}
+.live .requestComposer .entry textarea {min-height: 128px; width:100%}
+.live .requestActions {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  align-content: start;
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+.live .requestActions .geminiOption {margin:0; padding:0; border:0; background:none}
+.live .requestActions .check {display:flex; align-items:center; gap:9px; margin:0; min-height:36px}
+.live .requestActions .example {color:var(--brass); text-decoration:underline}
+.live .requestActions .primary {width:100%; justify-content:center}
+.live .requestFiles {display:grid; gap:6px}
+.live .uploadChoices {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+.live .uploadChoices button {width:100%; border-color:var(--brass); color:var(--brass); min-height:46px}
+.live .uploadChoices span,.live .requestFiles > span {display:block; font-size:13px; line-height:1.45; color:var(--sub); margin-top:5px}
+@media(max-width:1100px) {
+  .app header:has(.demoShortcuts) {height:auto; flex-wrap:wrap; padding-block:10px; gap:8px}
+  .app header nav.demoShortcuts {width:100%; justify-content:center}
+  .app header nav.demoShortcuts button {flex:1 1 auto; font-size:12px; padding:6px}
+}
+@media(max-width:920px) {
+  .live .requestComposer {grid-template-columns:minmax(0,1fr); gap:12px}
+  .live .requestActions {border:none; padding:0}
+  .live .projectShortcuts button {font-size:12px; padding:6px}
+}
+@media(max-width:560px) {
+  .live .uploadChoices {grid-template-columns:1fr}
+  .live .uploadChoices button {min-height:40px}
+  .live .requestComposer .entry textarea {min-height:90px; height:105px}
+  .app header nav.demoShortcuts button svg {width:14px}
+}
+
+.app .accountButton, .app .featureButton, .featureGrid button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--text);
+  background: var(--well);
+  font-size: 14px;
+}
+.app .accountButton {color:var(--brass); border-color:currentColor}
+.accountForm,.featureGrid {display:grid;gap:12px}
+.accountForm input {width:100%;display:block;margin-top:6px}
+.featureGrid {grid-template-columns: repeat(2,minmax(0,1fr))}
+.featureGrid button {justify-content:flex-start;text-align:left;min-height:52px}
+.featureGrid button:hover,.app .featureButton:hover {border-color:var(--brass)}
+.featureGrid svg {color:var(--brass);flex:none}
+.live .signalHead {display:flow-root; min-height:134px}
+.signal {
+  float:right;
+  display:flex;
+  width: min(50%, 495px);
+  align-items:center;
+  margin:0 0 8px 18px;
+  padding:0 14px 0 0;
+  background-position:center 53%;
+  background-size:cover;
+  border-radius:14px;
+  border:1px solid #dfbc784d;
+  color:#fff7df;
+  overflow:hidden;
+}
+.signal canvas {width:43%; min-width:0; flex:none; filter:drop-shadow(0 0 6px #f5ac5666)}
+.signalIntro {display:grid; gap:6px; font-size:13px; line-height:1.5}
+.signalIntro strong {font-size:17px;color:#ffdd9a}
+.signalLinks {display:grid;flex:1;padding:5px 0}
+.live .signalLinks button {
+  justify-content:space-between;
+  display:flex;
+  align-items:center;
+  min-height:38px;
+  text-align:left;
+  font-size:13px;
+  color:#fff4de;
+  border-bottom:1px solid #ffffff25;
+}
+.signalLinks button:last-child {border:0}
+.signalLinks button::after {content:'↗︎';color:#ffdb98}
+.signalLinks button:hover {color:#ffdb98}
+@keyframes revealPage {from {opacity:.35;transform:translateY(8px)} to {opacity:1;transform:none}}
+@keyframes traceRoute {from {transform:scaleX(0)} to {transform:scaleX(1)}}
+@media (prefers-reduced-motion:no-preference) {
+  .workspace:not(.reduce) :is(.station > article, .scopePanel, .questionDesk, .pageStep) {animation:revealPage .32s ease-out both}
+  .workspace:not(.reduce) .scopePanel:nth-child(2) {animation-delay:.09s}
+  .workspace:not(.reduce) .signalLinks button {animation:revealPage .35s ease-out both}
+  .workspace:not(.reduce) .signalLinks button:nth-child(2) {animation-delay:.08s}
+  .workspace:not(.reduce) .signalLinks button:last-child {animation-delay:.16s}
+  .workspace:not(.reduce) .progressSteps [aria-current] {position:relative}
+  .workspace:not(.reduce) .progressSteps [aria-current]::after {
+    content:'';position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--brass);
+    transform-origin:left; animation:traceRoute .55s ease-out;
+  }
+}
+@media(max-width:950px) {
+  .live .signalHead {display:flex;align-items:stretch;flex-direction:column;gap:5px}
+  .signal {order:5;float:none;width:100%;margin:6px 0 0;justify-content:center}
+  .signal canvas {width:128px}
+  .signalIntro {font-size:12px;gap:2px;padding:6px 0}
+  .signalIntro strong {font-size:14px}
+}
+@media(max-width:640px) {
+  .app.landing header {height:auto;flex-wrap:wrap;gap:7px;padding-block:10px}
+  .app.landing header nav {display:flex;flex-wrap:wrap;gap:6px}
+  .app.landing header nav :is(.featureButton,.accountButton) {display:inline-flex;font-size:13px;padding:9px}
+  .app.live header nav {flex-wrap:wrap;height:auto}
+  .featureGrid {grid-template-columns:1fr}
+  .signal canvas {width:34%}
+  .signalIntro span {line-height:1.35}
+}

@@ -1,11 +1,22 @@
+import { NoProjectScope } from './evidence'
+import { CalendarButton, ProjectTools } from '../ui/ProjectTools'
+import { EvidenceSignal } from '../ui/EvidenceSignal'
+import { currentAccount, signOut } from './account'
+import { logoutGoogleSession } from '../ui/google'
 import { useState, useEffect, useRef } from 'react'
+import { Settings2 } from 'lucide-react'
+import { documentFormat, importLimit, parseDocument } from './documentImport'
+import { RequestFilePicker, mediaAccept } from './RequestFilePicker'
+import { AcceptanceCriteriaPanel } from '../partner/AcceptanceCriteriaPanel'
+import { ContactPreview, Settings } from '../ui/Settings'
+import { usePreferences } from '../ui/preferences'
 import { create, head, derive, decide, preview, propose, revise, validate } from './engine'
 import { input, ChangeSet, type Doc, type Session } from './contracts'
 import { save, historyList, erase, recover, exportBackup, importBackup } from './storage'
 import type { Editorial } from './handover'
 import { Wall, Network } from './Views'
 import { Pack } from './Pack'
-import { approveCheck } from './briefDocument'
+import { approveCheck, requirementName } from './briefDocument'
 import { partner } from '../partner'
 import { samplePrefix, sampleSourceName } from '../partner/sampleSource'
 import type { IndustryChoice } from '../partner/industry'
@@ -14,11 +25,19 @@ import { Studio } from '../scenes/Studio'
 import { Brand, icons, Modal } from '../ui/parts'
 import { original } from '../fixtures/case'
 import { QuestionDesk } from './QuestionDesk'
-import { analysisMode } from './analysisMode'
+import { analysisMode, AnalysisHttpFailure, httpAnalysisFallback } from './analysisMode'
 import { Overview, stationNames, Journey } from './Journey'
 import { stations } from '../fixtures/case'
 import './live.css'
 const local = location.protocol === 'file:'
+
+type CheckApproval = {
+  projectId: string
+  versionId: string
+  checkId: string
+  requirement: string
+  test: string
+}
 async function api(path: string, body: object, signal: AbortSignal) {
   const res = await fetch('/api/' + path, {
     method: 'POST',
@@ -26,8 +45,27 @@ async function api(path: string, body: object, signal: AbortSignal) {
     body: JSON.stringify({ ...body, token: crypto.randomUUID() }),
     signal,
   })
-  if (!res.ok && path === 'ingest' && res.status === 503)
-    throw Error('Media processing unavailable. Check Gemini configuration or paste a transcript instead.')
+  if (res.status === 422 && (path === 'analyze' || path === 'clarify')) {
+    const result = await res.json()
+    if (result.code === 'NoProjectScope' && typeof result.error === 'string') {
+      const problem = new NoProjectScope('unrelated or insufficient')
+      problem.message = result.error
+      throw problem
+    }
+  }
+  if (!res.ok && path === 'analyze') {
+    const result = res.status === 429 || res.status === 503
+      ? await res.json().catch(() => null)
+      : null
+    throw new AnalysisHttpFailure(httpAnalysisFallback(res.status, result?.error, 'consent' in body && body.consent === true))
+  }
+  if (!res.ok && (res.status === 429 || res.status === 503)) {
+    const result = await res.json()
+    if (path === 'ingest' && res.status === 503 &&
+        result.error === 'Gemini configuration unavailable')
+      throw Error('Media processing unavailable. Check Gemini configuration or paste a transcript instead.')
+    if (typeof result.error === 'string') throw Error(result.error)
+  }
   if (!res.ok)
     throw Error(
       path === 'ingest'
@@ -36,12 +74,17 @@ async function api(path: string, body: object, signal: AbortSignal) {
     )
   return res.json()
 }
-export function Live({ exit }: { exit: () => void }) {
+export function Live({ exit, initial }: { exit: () => void; initial?: Session }) {
+  const { values: { light, flat, reduced, sound }, chime } = usePreferences()
+  const [settings, showSettings] = useState(false)
+  const [checkApproval, setCheckApproval] = useState<CheckApproval>()
+  const [approvalNotice, setApprovalNotice] = useState('')
   const [sample, setSample] = useState('')
   const [industry, setIndustry] = useState<IndustryChoice>('auto')
-  const [s, set] = useState<Session>(),
-    [screen, go] = useState(0),
+  const [s, set] = useState<Session | undefined>(initial),
+    [screen, setScreen] = useState(initial ? 7 : 0),
     [text, type] = useState(''),
+    [requestSource, setRequestSource] = useState<Doc>(),
     [name, title] = useState(''),
     [files, attach] = useState<Doc[]>([]),
     [consent, allow] = useState(false),
@@ -53,16 +96,16 @@ export function Live({ exit }: { exit: () => void }) {
     [id, select] = useState(''),
     [reply, answer] = useState(''),
     [target, choose] = useState(''),
-    [narrow, resize] = useState(innerWidth < 940),
-    [flat, toggle] = useState(innerWidth < 940),
-    [reduced, motion] = useState(matchMedia('(prefers-reduced-motion: reduce)').matches),
     [replay, animate] = useState(0)
-  useEffect(() => {
-    const update = () => resize(innerWidth < 940)
-    window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
-  }, [])
-  const directory = flat || narrow
+  const directory = flat
+  function go(next: number) {
+    if (next !== screen) {
+      chime()
+      setApprovalNotice('')
+    }
+    setScreen(next)
+  }
+  const filePicker = useRef<HTMLInputElement>(null)
   const draft = useRef<Editorial | undefined>(undefined)
   const lock = useRef<AbortController | null>(null)
   const v = s && head(s),
@@ -105,8 +148,11 @@ export function Live({ exit }: { exit: () => void }) {
       await store(a)
     })
   }
+  useEffect(() => () => lock.current?.abort(), [])
   function resume(a?: Session) {
     draft.current = undefined
+    setCheckApproval(undefined)
+    setApprovalNotice('')
     setUpdateMessage('')
     setSample('')
     setIndustry('auto')
@@ -115,6 +161,7 @@ export function Live({ exit }: { exit: () => void }) {
     choose('')
     answer('')
     type('')
+    setRequestSource(undefined)
     attach([])
     title('')
     allow(false)
@@ -138,6 +185,7 @@ export function Live({ exit }: { exit: () => void }) {
     function key(e: KeyboardEvent) {
       if (
         menu ||
+        settings ||
         document.querySelector('dialog[open]') ||
         e.altKey ||
         e.ctrlKey ||
@@ -152,20 +200,82 @@ export function Live({ exit }: { exit: () => void }) {
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
-  }, [screen, s, menu, busy])
+  }, [screen, s, menu, busy, settings, sound])
+  function importClientFile(file: File) {
+    run(async (signal) => {
+      if (!file.size || file.size > importLimit) throw Error('Choose a nonempty file up to 5 MB.')
+      const format = documentFormat(file.name)
+      let sources: Doc[]
+      if (format) {
+        const bytes = new Uint8Array(await file.arrayBuffer())
+        try {
+          sources = await parseDocument(file.name, bytes, signal, async (data) => {
+            const { openBrowserPdf } = await import('./browserPdf')
+            return openBrowserPdf(data)
+          })
+        } catch (cause) {
+          if (signal.aborted) throw cause
+          if (format === 'pdf' && cause instanceof Error && !/^(Use a|This )/.test(cause.message))
+            throw Error('Could not read this PDF. Try an unlocked PDF with selectable text, or paste its text.')
+          if (cause instanceof Error && /^(Use a|No readable|Choose|The file|The unpacked|This )/.test(cause.message))
+            throw cause
+          throw Error('Could not read this document. Try saving a fresh copy or pasting its text.')
+        }
+      } else if (mediaAccept.split(',').some((ext) => file.name.toLowerCase().endsWith(ext))) {
+        if (local || !consent)
+          throw Error('Media needs the local server and Gemini permission. You can paste a transcript instead.')
+        const reader = new FileReader()
+        const data = await new Promise<string>((resolve, reject) => {
+          reader.onload = () => resolve(String(reader.result).split(',')[1])
+          reader.onerror = () => reject(Error('Could not read this media file.'))
+          reader.readAsDataURL(file)
+        })
+        signal.throwIfAborted()
+        try {
+          sources = input.parse(await api('ingest', { name: file.name, data, consent }, signal))
+        } catch (cause) {
+          if (signal.aborted) throw cause
+          throw Error('Media import could not connect to Gemini. Start the configured local server or paste a transcript.')
+        }
+      } else {
+        throw Error('Unsupported file. Choose a TXT, PDF, DOCX, PPTX or EML document.')
+      }
+      signal.throwIfAborted()
+      const combined = [...files, ...sources]
+      if (text.trim().length + combined.reduce((sum, source) => sum + source.text.length, 0) > 50000 ||
+          combined.length + Number(Boolean(text.trim())) > 50)
+        throw Error('Use up to 50 sources and 50,000 characters in total. Remove a source and try again.')
+      attach(combined)
+    })
+  }
+  async function importGmailMessage(file: File) {
+    if (!file.size || file.size > importLimit) throw Error('Choose a nonempty email up to 5 MB.')
+    const sources = await parseDocument(file.name, new Uint8Array(await file.arrayBuffer()), new AbortController().signal, async (data) => {
+      const { openBrowserPdf } = await import('./browserPdf')
+      return openBrowserPdf(data)
+    })
+    if (sources.length !== 1) throw Error('Choose an email with one readable message body.')
+    const source = sources[0]
+    if (text.trim() && !confirm('Replace the current Client request with this Gmail message? Other attached sources will remain.'))
+      return false
+    type(source.text)
+    setRequestSource(source)
+    setSample('')
+    return true
+  }
   function analyze() {
     run(async (signal) => {
       const parsed = input.safeParse([
         ...files,
         ...(text.trim()
-          ? [
-              {
+          ? [requestSource
+              ? { ...requestSource, text }
+              : {
                 id: crypto.randomUUID(),
                 text,
                 name: sample ? samplePrefix + sample : 'Client request',
                 origin: 'text',
-              },
-            ]
+              }]
           : []),
       ])
       if (!parsed.success)
@@ -177,13 +287,14 @@ export function Live({ exit }: { exit: () => void }) {
       try {
         if (local) throw Error()
         a = validate(await api('analyze', { docs, name, consent }, signal))
-      } catch {
+      } catch (cause) {
+        if (cause instanceof NoProjectScope) throw cause
         if (signal.aborted) return
         a = create(
           docs,
           name,
           undefined,
-          local ? 'Offline • local rules' : 'Service unavailable • local rules',
+          local ? 'Offline • local rules' : cause instanceof AnalysisHttpFailure ? cause.mode : 'Service unavailable • local rules',
         )
       }
       if (signal.aborted) return
@@ -234,19 +345,64 @@ export function Live({ exit }: { exit: () => void }) {
     choose(questionId.slice(1))
     go(3)
   }
+  function requestCheckApproval(checkId: string) {
+    if (!s || !v || busy) return
+    const check = g?.criteria.find((c) => c.id === checkId)
+    if (!check || (check.origin !== 'proposed' && check.origin !== 'client')) return
+    const requirement = v.items.find((item) => item.id === check.requirement)
+    error('')
+    setApprovalNotice('')
+    setCheckApproval({
+      projectId: s.id,
+      versionId: v.id,
+      checkId,
+      requirement: requirement ? requirementName(requirement) : 'Project requirement',
+      test: check.test,
+    })
+  }
+
+  function closeCheckApproval() {
+    if (busy) return
+    setCheckApproval(undefined)
+    error('')
+  }
+
+  function saveCheckApproval() {
+    if (!checkApproval || !s || !v || busy) return
+    const approval = checkApproval
+    if (s.id !== approval.projectId || v.id !== approval.versionId) {
+      error('The project changed. Close this confirmation and review the current check before trying again.')
+      return
+    }
+    run(async () => {
+      await store(approveCheck(s, approval.checkId))
+      setCheckApproval(undefined)
+      setApprovalNotice('Client approval saved for ' + approval.requirement + '.')
+    })
+  }
+
   function retryAI() {
     if (
       !s ||
       !v ||
       local ||
       !confirm(
-        'Send this project’s text to Gemini? Email and phone masking is best effort. Your saved scope stays in place.',
+        'Send this project’s text to Gemini? Text masking for links, credentials, email and phone numbers is best effort. Your saved scope stays in place.',
       )
     )
       return
     run(async (signal) => {
       setUpdateMessage('')
-      const fresh = validate(await api('analyze', { docs: v.docs, name: s.name, consent: true }, signal))
+      let fresh: Session
+      try {
+        fresh = validate(await api('analyze', { docs: v.docs, name: s.name, consent: true }, signal))
+      } catch (cause) {
+        if (signal.aborted) return
+        if (cause instanceof NoProjectScope) throw cause
+        const failed = cause instanceof AnalysisHttpFailure ? cause.mode : 'Service unavailable • local rules'
+        setUpdateMessage(analysisMode(failed).detail)
+        return
+      }
       if (signal.aborted) return
       const outcome = analysisMode(fresh.mode)
       if (!outcome.live) {
@@ -286,7 +442,7 @@ export function Live({ exit }: { exit: () => void }) {
   }
   const composer = (
     <div className="well">
-      <small>Client reply • review before applying</small>
+      <h2>Paste a new client reply</h2>
       {target && (
         <p>
           {g?.questions.find((q) => q.id === 'Q' + target)?.question}{' '}
@@ -295,7 +451,7 @@ export function Live({ exit }: { exit: () => void }) {
           </button>
         </p>
       )}
-      <p>Paste a complete answer. You can leave questions open and export a draft.</p>
+      <p>Add the client’s new information, then review the proposed changes before applying them.</p>
       <textarea
         id="reply"
         aria-label="Client reply"
@@ -331,66 +487,111 @@ export function Live({ exit }: { exit: () => void }) {
     7,
   ][screen]
   const back = [-2, 0, 1, 1, 3, 1, 5, g?.questions.length ? 3 : 1, 7][screen]
-  function leave() {
+  async function leave(logout = false) {
+    if (busy) return
     if (
       !(text || files.length || reply || draft.current) ||
       confirm('Leave without saving the current input? Saved projects stay in this browser.')
-    )
+    ) {
+      if (logout) {
+        loading(true)
+        try {
+          if (currentAccount()?.id.startsWith('google-')) await logoutGoogleSession()
+          signOut()
+        } catch (cause) {
+          error(cause instanceof Error ? cause.message : 'Google sign-out failed. Try again.')
+          return
+        } finally {
+          loading(false)
+        }
+      }
       exit()
+    }
   }
   return (
     <div
       className={
         'app live ' +
+        (light ? 'light ' : '') +
         (reduced ? 'reduce ' : '') +
         (screen === -2 ? (directory ? 'directory' : 'room') : 'workspace')
       }
     >
       <Studio screen={screen} reduced={reduced} enabled={!flat} />
       <header>
-        <Brand home={leave} />
+        <Brand home={() => leave()} />
         <nav aria-label="Workspace">
+          {currentAccount() && <button disabled={busy} onClick={() => void leave(true)}>Sign out</button>}
           <button disabled={busy} onClick={sessions}>
             Projects
           </button>
+          <CalendarButton project={s} />
+          {s && <ProjectTools project={s} go={go} inspect={openEvidence} pending={pending.length} />}
           {s && screen !== -2 && <button onClick={() => go(-2)}>Evidence Room</button>}
-          <button onClick={() => toggle(!flat)}>{flat ? 'Enable 3D' : 'Use 2D'}</button>
-          <button onClick={() => motion(!reduced)}>{reduced ? 'Motion off' : 'Motion on'}</button>
+          <button className="btn" onClick={() => showSettings(true)}>
+            <Settings2 size={16} aria-hidden="true" /> Settings
+          </button>
         </nav>
       </header>
-      {busy && (
+      {busy && !checkApproval && (
         <div role="status" className="notice">
           {screen === 0 && !s ? 'Reading your request…' : 'Updating project…'}{' '}
           <button onClick={() => lock.current?.abort()}>Cancel request</button>
         </div>
       )}
-      {err && (
+      {err && !checkApproval && (
         <div className="notice" role="alert">
           {err}
           <button onClick={() => error('')}>Dismiss</button>
         </div>
       )}
+      {checkApproval && (
+        <Modal title="Record client approval" close={closeCheckApproval}>
+          <div className="checkApprovalDialog">
+            <h3>{checkApproval.requirement}</h3>
+            <blockquote>{checkApproval.test}</blockquote>
+            <p>Save this once the client has agreed to use this check. Passing the check is recorded separately in the project brief.</p>
+            {pending.length > 0 && (
+              <p>Saving creates a new project version. Pending client changes based on the previous version will need to be resubmitted.</p>
+            )}
+            {err && <p className="approvalError" role="alert">{err}</p>}
+            <div className="row wrap">
+              <button className="btn" disabled={busy} onClick={closeCheckApproval}>Cancel</button>
+              <button className="primary" disabled={busy} onClick={saveCheckApproval}>
+                {busy ? 'Saving approval…' : 'Save approval'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+      {settings && <Settings close={() => showSettings(false)} />}
       {menu && (
-        <Modal title="Local projects" close={() => show(false)}>
-          <p>
-            Stored in this browser until deleted. Unreadable records are isolated. Files opened directly and
-            localhost have separate storage.
+        <Modal title="Saved projects" close={() => show(false)}>
+          <p className="savedProjectsInfo">
+            Your analyzed briefs and their history are saved in this browser. Export a backup to move
+            a project to another browser or between the preview and local server.
           </p>
-          <button className="primary" onClick={() => resume()}>
-            New investigation
-          </button>
-          <label className="well">
-            Import project backup
-            <input
-              type="file"
-              accept=".json"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                e.target.value = ''
-                if (file) run(async () => resume(await importBackup(file)))
-              }}
-            />
-          </label>
+          <div className="savedProjectsActions">
+            <button className="primary" onClick={() => resume()}>
+              New investigation
+            </button>
+            <label className="btn backupImport">
+              Import project backup
+              <input
+                type="file"
+                accept=".json"
+                aria-label="Import project backup"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) run(async () => resume(await importBackup(file)))
+                }}
+              />
+            </label>
+          </div>
+          {!list.projects.length && !list.damaged.length && (
+            <p className="savedProjectsInfo">Your first project will appear here after you analyze a request.</p>
+          )}
           {list.damaged.map((d) => (
             <div className="well" key={d.id}>
               <p>
@@ -405,50 +606,54 @@ export function Live({ exit }: { exit: () => void }) {
             </div>
           ))}
           {list.projects.map((a) => (
-            <div className="row wrap well" key={a.id}>
-              <button onClick={() => resume(a)}>
+            <section className="savedProjectRow well" key={a.id} aria-label={a.name}>
+              <button className="savedProjectName" onClick={() => resume(a)}>
                 {a.name} · {head(a).id}
               </button>
-              <button
-                onClick={() => {
-                  const n = prompt('Project name', a.name)?.trim()
-                  if (n)
-                    run(async () => {
-                      const b = await save({ ...a, name: n })
-                      history(await historyList())
-                      if (a.id === s?.id) set(b)
-                    })
-                }}
-              >
-                Rename
-              </button>
-              <button
-                onClick={() => {
-                  if (confirm('Delete this project?'))
-                    run(async () => {
-                      await erase(a.id)
-                      history(await historyList())
-                      if (a.id === s?.id) resume()
-                    })
-                }}
-              >
-                Delete
-              </button>
-              <button onClick={() => run(async () => exportBackup(a))}>Export backup</button>
-            </div>
+              <div className="savedProjectTools row wrap">
+                <button
+                  onClick={() => {
+                    const n = prompt('Project name', a.name)?.trim()
+                    if (n)
+                      run(async () => {
+                        const b = await save({ ...a, name: n })
+                        history(await historyList())
+                        if (a.id === s?.id) set(b)
+                      })
+                  }}
+                >
+                  Rename
+                </button>
+                <button
+                  onClick={() => {
+                    if (confirm('Delete this project?'))
+                      run(async () => {
+                        await erase(a.id)
+                        history(await historyList())
+                        if (a.id === s?.id) resume()
+                      })
+                  }}
+                >
+                  Delete
+                </button>
+                <button onClick={() => run(async () => exportBackup(a))}>Export backup</button>
+              </div>
+            </section>
           ))}
-          <button
-            className="btn"
-            onClick={() => {
-              if (confirm('Erase every saved investigation on this origin?'))
-                run(async () => {
-                  await erase()
-                  resume()
-                })
-            }}
-          >
-            Clear local projects
-          </button>
+          {(!!list.projects.length || !!list.damaged.length) && (
+            <button
+              className="link savedProjectsClear"
+              onClick={() => {
+                if (confirm('Delete all BriefReady projects saved in this browser? Export backups first if you want to keep them.'))
+                  run(async () => {
+                    await erase()
+                    resume()
+                  })
+              }}
+            >
+              Delete all saved projects
+            </button>
+          )}
         </Modal>
       )}
       {screen === -2 ? (
@@ -472,13 +677,16 @@ export function Live({ exit }: { exit: () => void }) {
         <main className="station">
           <Journey {...{ screen, go }} active={!!s} />
           <article key={screen}>
-            <div className="stationHead">
-              <small>{s ? s.name + ' / ' + v?.id : 'Saved in this browser after analysis'}</small>
-              <h1 tabIndex={-1}>{screen === 0 && !s ? 'New investigation' : stationNames[screen]}</h1>
+            <div className="stationHead signalHead">
+              <EvidenceSignal version={v} step={screen} go={go}
+                sources={files.length + Number(Boolean(text.trim()))}
+                questions={g?.questions.length ?? 0} checks={g?.criteria.length ?? 0} />
+              <small>{s ? screen === 1 ? 'Project analysis · ' + v?.id : s.name + ' / ' + v?.id : 'Saved in this browser after analysis'}</small>
+              <h1 tabIndex={-1}>{screen === 0 && !s ? 'Start a project brief' : screen === 1 ? 'Your project at a glance' : stationNames[screen]}</h1>
               {processing && (screen === 0 || screen === 1 || screen === 7) && (
                 <div className="processing">
                   <b>{processing.label}</b>
-                  <span>{processing.detail}</span>
+                  <span aria-live="polite">{processing.detail}</span>
                   {!local && !processing.live && (screen === 0 || screen === 1) && (
                     <button className="link" disabled={busy || !!pending.length} onClick={retryAI}>
                       Retry with AI
@@ -489,7 +697,7 @@ export function Live({ exit }: { exit: () => void }) {
               )}
               {!s && (
                 <p>
-                  Paste a message or import a file. Review the results before anything goes into the brief.
+                  Add a message, attach files or try a sample.
                 </p>
               )}
               {v?.docs.some((d) => Boolean(sampleSourceName(d))) && (
@@ -501,45 +709,71 @@ export function Live({ exit }: { exit: () => void }) {
                 </button>
               )}
             </div>
+            {approvalNotice && <p className="approvalNotice" role="status">{approvalNotice}</p>}
             {!s ? (
-              <div className="split">
+              <div className="requestComposer">
                 <section className="caseStory entry">
-                  {!local && !sample && (
-                    <button
-                      disabled={busy || Boolean(sample)}
-                      className="link fileJump"
-                      onClick={() => document.getElementById('upload')?.focus()}
-                    >
-                      Import file ↓
-                    </button>
-                  )}
                   <small>{sample ? 'Fictional sample • ' + sample : 'Your client message'}</small>
                   <input
                     aria-label="Project name (optional)"
                     disabled={busy}
-                    placeholder="Project name"
+                    placeholder="Project name (optional)"
                     maxLength={120}
                     value={name}
                     onChange={(e) => title(e.target.value)}
                   />
+                  <RequestFilePicker
+                    picker={filePicker}
+                    onConsent={() => allow(true)}
+                    busy={busy}
+                    sample={Boolean(sample)}
+                    consent={consent}
+                    offline={local}
+                    files={files}
+                    onFile={importClientFile}
+                    onGmailMessage={importGmailMessage}
+                    onRemove={(id) => attach(files.filter((file) => file.id !== id))}
+                  />
                   <textarea
                     aria-label="Client request"
-                    rows={7}
+                    rows={4}
                     disabled={busy}
                     maxLength={50000}
-                    placeholder="Paste the client's exact request…"
+                    placeholder="Type or paste the client’s message, or attach a file above…"
                     value={text}
                     onChange={(e) => {
                       type(e.target.value)
+                      if (!e.target.value) setRequestSource(undefined)
                       if (!e.target.value) setSample('')
                     }}
                   />
+                </section>
+                <section className="requestActions">
+                  <section className="geminiOption" aria-label="Gemini analysis">
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        disabled={local || busy}
+                        checked={consent}
+                        aria-describedby="gemini-option-help"
+                        onChange={(event) => allow(event.target.checked)}
+                      />
+                      Use Gemini for analysis
+                    </label>
+                    <p id="gemini-option-help">
+                      {local
+                        ? 'Open BriefReady on the configured local server to use Gemini. This preview can analyze text and documents locally.'
+                        : consent
+                          ? 'Gemini will analyze your request. We try to hide emails and phone numbers in text. Original media goes to Gemini as soon as you choose it.'
+                          : 'Text and documents use local analysis. Enable Gemini to send the request for AI analysis. We try to hide emails and phone numbers in text. Media is sent unmasked when selected.'}
+                    </p>
+                  </section>
                   <button
                     className="primary"
                     disabled={busy || (!text.trim() && !files.length)}
                     onClick={analyze}
                   >
-                    Analyze request
+                    {consent ? 'Analyze request with Gemini' : 'Analyze request'}
                   </button>
                   {!text && !files.length && (
                     <button
@@ -547,6 +781,7 @@ export function Live({ exit }: { exit: () => void }) {
                       disabled={busy}
                       onClick={() => {
                         type(original)
+                        setRequestSource(undefined)
                         setSample('Saffron Table')
                       }}
                     >
@@ -565,6 +800,7 @@ export function Live({ exit }: { exit: () => void }) {
                           const selected = partner.samples.find((item) => item.name === e.target.value)
                           if (!selected) return
                           type(selected.text)
+                          setRequestSource(undefined)
                           setSample(selected.name)
                         }}
                       >
@@ -575,12 +811,14 @@ export function Live({ exit }: { exit: () => void }) {
                       </select>
                     </label>
                   )}
+                  <ContactPreview text={text} />
                   {sample && (
                     <button
                       className="example"
                       disabled={busy}
                       onClick={() => {
                         type('')
+                        setRequestSource(undefined)
                         setSample('')
                       }}
                     >
@@ -588,69 +826,6 @@ export function Live({ exit }: { exit: () => void }) {
                     </button>
                   )}
                 </section>
-                <div className="well">
-                  <h2>Import & privacy</h2>
-                  <p>
-                    Analysis starts with local rules. Check the results. Use Projects to reopen or delete
-                    saved work.
-                  </p>
-                  {local ? (
-                    <p>Offline preview • Start the local server for attachments and Gemini.</p>
-                  ) : (
-                    <>
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          disabled={busy}
-                          checked={consent}
-                          onChange={(e) => allow(e.target.checked)}
-                        />
-                        Allow Google Gemini to process masked text and original media. Email and phone masking
-                        is best effort. Media is unmasked.
-                      </label>
-                      <p>
-                        Local parsing • TXT, PDF, DOCX, PPTX, EML. With Gemini • PNG, JPEG, MP3, WAV, MP4. Up
-                        to 5 MB each and 50,000 total characters.
-                      </p>
-                      <input
-                        type="file"
-                        id="upload"
-                        aria-label="Import client file"
-                        accept=".txt,.pdf,.docx,.pptx,.eml,.png,.jpg,.jpeg,.mp3,.wav,.mp4"
-                        disabled={busy || Boolean(sample)}
-                        onChange={(e) => {
-                          const f = e.target.files?.[0]
-                          e.target.value = ''
-                          if (f)
-                            run(async (signal) => {
-                              if (f.size > 5000000 || !f.size)
-                                throw Error('Choose a nonempty file up to 5 MB.')
-                              const reader = new FileReader()
-                              const data = await new Promise<string>((ok, no) => {
-                                reader.onload = () => ok(String(reader.result).split(',')[1])
-                                reader.onerror = no
-                                reader.readAsDataURL(f)
-                              })
-                              attach([
-                                ...files,
-                                ...input.parse(await api('ingest', { name: f.name, data, consent }, signal)),
-                              ])
-                            })
-                        }}
-                      />
-                      {sample && <p>Clear the sample before importing client files.</p>}
-                      {files.map((d) => (
-                        <button
-                          disabled={busy}
-                          key={d.id}
-                          onClick={() => attach(files.filter((f) => f !== d))}
-                        >
-                          {d.name} ×
-                        </button>
-                      ))}
-                    </>
-                  )}
-                </div>
               </div>
             ) : (
               v &&
@@ -698,10 +873,8 @@ export function Live({ exit }: { exit: () => void }) {
                     <Network
                       key={s.id + v.id}
                       v={v}
-                      inspect={(i) => {
-                        select(i)
-                        go(1)
-                      }}
+                      inspect={openEvidence}
+                      ask={ask}
                     />
                   )}
                   {screen === 3 && (
@@ -789,14 +962,15 @@ export function Live({ exit }: { exit: () => void }) {
                                 {p.items.map(({ after: r, action }, j) => (
                                   <div key={j} className="compare">
                                     <div className="folio">
-                                      <small>{r.id} / Before</small>
+                                      <small>Previous understanding</small>
                                       {base.items.find((o) => o.id === r.id)?.e.quote || 'New item'}
                                     </div>
                                     <div className="folio revised">
                                       <small>
-                                        {action} / {r.mode} / {r.status}
+                                        New client information
                                       </small>
                                       {r.e.quote}
+                                      <p>Proposed {action} · {r.status === 'confirmed' ? r.mode : 'still needs review'}</p>
                                     </div>
                                   </div>
                                 ))}
@@ -851,21 +1025,15 @@ export function Live({ exit }: { exit: () => void }) {
                     </>
                   )}
                   {screen === 5 && (
-                    <partner.AcceptanceCriteriaPanel
+                    <AcceptanceCriteriaPanel
                       items={g.criteria}
-                      onApprove={(cid) => {
-                        if (busy || !g.criteria.some((c) => c.id === cid && c.origin === 'proposed')) return
-                        if (!confirm('Has the client approved this check?')) return
-                        try {
-                          commit(approveCheck(s, cid))
-                        } catch (e) {
-                          error(e instanceof Error ? e.message : 'Unable to save criterion approval.')
-                        }
-                      }}
+                      requirements={v.items}
+                      onApprove={requestCheckApproval}
+                      busy={busy}
                     />
                   )}
                   {screen === 7 && (
-                    <Pack key={s.id + v.id} {...{ s, commit, draft }} rename={renameProject} busy={busy} />
+                    <Pack key={s.id + v.id} {...{ s, commit, draft }} rename={renameProject} busy={busy} requestCheckApproval={requestCheckApproval} />
                   )}
                   {screen === 8 && <EvaluationStation key={s.id + v.id} />}
                 </>

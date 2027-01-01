@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { partner } from './index'
+import { EvaluationLab } from './EvaluationLab'
 import { scoreDevelopmentObservations } from './evaluationInput'
 
 export function EvaluationStation() {
@@ -15,16 +15,17 @@ export function EvaluationStation() {
   }
   return (
     <>
-      <section className="well">
-        <h2>Local evaluation observations</h2>
-        <p>Open a development-only scored-row JSON file containing gold labels and offline observations.
-          The existing scorer computes each case’s metrics locally. Gold-only candidate cases are not results.</p>
-        <p>Independently verified results require human review of both labels and observations.
-          BriefReady cannot verify that review; scores from draft inputs are exploratory only.
-          Held-out cases stay outside this interface. No data is uploaded or saved.</p>
-        <label>
-          Open development observations
-          <input type="file" aria-label="Open development observations" accept=".json,application/json"
+      <section className="well evaluationIntro">
+        <p>Use this optional tool to test how well BriefReady identifies requirements.
+          You can skip it when preparing a client brief.</p>
+        {!scores.length && <p role="status"><strong>Not evaluated</strong> · No benchmark results loaded.</p>}
+        <details className="fold">
+          <summary>Load a benchmark file</summary>
+          <p>Choose a development JSON file with the expected answers and BriefReady’s recorded output for each test case.
+            Scoring runs in your browser. Use Request to upload a client document.</p>
+          <label>
+            Benchmark results file (.json)
+          <input type="file" aria-label="Benchmark results file" accept=".json,application/json"
             onChange={async e => {
               const file = e.target.files?.[0]
               e.target.value = ''
@@ -38,13 +39,12 @@ export function EvaluationStation() {
               } catch (err) {
                 if (request === generation.current)
                   setError(err instanceof SyntaxError || (err instanceof Error && err.name === 'ZodError')
-                    ? 'Invalid observation file. A development gold record and offline observations are required for every row.'
+                    ? 'This file needs expected answers and offline observations for each development test case.'
                     : err instanceof Error ? err.message : 'Unable to evaluate this file.')
               }
             }} />
         </label>
         {error && <p role="alert">{error}</p>}
-        {!scores.length && <p>No independent benchmark report loaded.</p>}
         {!!scores.length && (
           <div className="row wrap">
             <label>
@@ -56,8 +56,9 @@ export function EvaluationStation() {
             <button className="btn" onClick={clear}>Clear local results</button>
           </div>
         )}
+        </details>
       </section>
-      <partner.EvaluationLab results={scores[index] ?? null} />
+      {scores.length > 0 && <EvaluationLab results={scores[index]} embedded />}
     </>
   )
 }

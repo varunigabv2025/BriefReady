@@ -10,17 +10,16 @@ test.use({
   viewport: { width: 1380, height: 1000 },
   reducedMotion: 'reduce',
 })
+const startUrl = process.env.OFFLINE || process.env.BRIEFREADY_TEST_ORIGIN || 'http://127.0.0.1:5173/'
 async function openTool(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Investigation tools', exact: true }).click()
-  await page
-    .getByRole('dialog', { name: 'Investigation tools' })
+  await page.getByRole('group', { name: 'Project tools' })
     .getByRole('button', { name: new RegExp('^' + name, 'i') })
     .click()
 }
 test('investigation', async ({ page: p }) => {
   test.setTimeout(180000)
   p.on('pageerror', (e) => console.log('ERROR', e.message))
-  await p.goto(process.env.OFFLINE || 'http://127.0.0.1:5173/')
+  await p.goto(startUrl)
   const click = (name: string) =>
     p.getByRole('button', { name, exact: true }).first().click({ timeout: 12000 })
   const shot = async (n: string) => {
@@ -92,7 +91,7 @@ test('investigation', async ({ page: p }) => {
 test('structured handover and project checkpoint recovery', async ({ page }) => {
   const failures: string[] = []
   page.on('pageerror', (error) => failures.push(error.message))
-  await page.goto(process.env.OFFLINE || 'http://127.0.0.1:5173/')
+  await page.goto(startUrl)
   const click = (name: string) => page.getByRole('button', { name, exact: true }).first().click()
   await click('Start a project brief')
   await page.getByPlaceholder('Project name').fill('Portal test')
@@ -150,7 +149,7 @@ test('opens V1 database and migrates on the first save', async ({ page }) => {
     ...create([{ name: 'V1 fixture', id: 'd', origin: 'text', text: 'Build search.' }], 'Legacy case'),
     rev: 1,
   }
-  await page.goto(process.env.OFFLINE || 'http://127.0.0.1:5173/')
+  await page.goto(startUrl)
   await page.evaluate(async (saved) => {
     await new Promise<void>((resolve, reject) => {
       const req = indexedDB.open('briefready-core', 1)
@@ -172,11 +171,13 @@ test('opens V1 database and migrates on the first save', async ({ page }) => {
   await page.getByRole('button', { name: 'Projects', exact: true }).click()
   await page.getByRole('button', { name: 'Legacy case · V1', exact: true }).click()
   await openTool(page, 'Completion checklist')
-  page.once('dialog', dialog => dialog.accept())
-  await page.getByRole('button', { name: /^Request approval for AC-/ }).first().click()
+  await page.getByRole('button', { name: /^Record client approval for/ }).first().click()
+  await page.getByRole('dialog', { name: 'Record client approval' }).getByRole('button', { name: 'Save approval' }).click()
   await expect(page.locator('.stationHead')).toContainText('V2')
-  await expect(page.getByRole('region', { name: 'Acceptance criteria' }).getByText('Recorded as user-approved.')).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Acceptance criteria' }).getByRole('listitem').filter({hasText: 'Recorded as user-approved.'}).getByText('R1', { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Completion checklist' }).getByText('Approval recorded')).toBeVisible()
+  const completed = page.getByRole('region', { name: 'Completion checklist' }).getByRole('listitem').filter({hasText: 'Approval recorded'})
+  await completed.getByText('Technical reference').click()
+  await expect(completed.getByText('R1', { exact: true })).toBeVisible()
 })
 
 test('matches original image bytes before transcript confirmation', async ({ page }) => {
@@ -201,7 +202,7 @@ test('matches original image bytes before transcript confirmation', async ({ pag
     ),
     rev: 1,
   }
-  await page.goto(process.env.OFFLINE || 'http://127.0.0.1:5173/')
+  await page.goto(startUrl)
   await page.evaluate(async (saved) => {
     await new Promise<void>((resolve, reject) => {
       const req = indexedDB.open('briefready-core', 1)
@@ -240,7 +241,6 @@ test('matches original image bytes before transcript confirmation', async ({ pag
   await expect(page.locator('.stationHead')).toContainText('V2')
 })
 
-const startUrl = process.env.OFFLINE || 'http://127.0.0.1:5173/'
 test('first visit, keyboard, opt-in sample, custom scope, reply approval and room', async ({ page: p }) => {
   test.setTimeout(120000)
   const button = (name: string) => p.getByRole('button', { name, exact: true })
@@ -259,8 +259,7 @@ test('first visit, keyboard, opt-in sample, custom scope, reply approval and roo
   await expect(button('Use a sample request')).toHaveCount(0)
   await button('Analyze request').click()
   await expect(p.locator('.overview')).toContainText('No online payments')
-  await p.getByText('1 open decision').click()
-  await expect(p.locator('.overview')).toContainText('Which launch date')
+  await expect(p.getByRole('region', { name: 'What to ask the client' })).toContainText('Which launch date')
   await expect(p.locator('.requirements')).toBeHidden()
   await button('Review questions').click()
   await p.getByLabel('Client reply').fill('Launch January 25.')
@@ -286,7 +285,7 @@ test('first visit, keyboard, opt-in sample, custom scope, reply approval and roo
   await button('Project brief').click()
   await expect(p.locator('.stationHead')).toContainText('V2')
   await openTool(p, 'Evaluation lab')
-  await expect(p.getByText(/No independent benchmark/)).toBeVisible()
+  await expect(p.getByText(/No benchmark results loaded/)).toBeVisible()
 })
 for (const width of [390, 768]) {
   test('touch, reduced motion, WebGL fallback and export at ' + width, async ({ browser }) => {
@@ -305,8 +304,12 @@ for (const width of [390, 768]) {
       })
     })
     await p.goto(startUrl)
+    await p.getByRole('button', { name: 'Settings', exact: true }).click()
+    const preferences = p.getByRole('dialog', { name: 'Settings' })
+    await preferences.getByRole('checkbox', { name: '2D workspace', exact: true }).uncheck()
+    await preferences.getByRole('button', { name: 'Close', exact: true }).click()
     await p
-      .getByRole('button', { name: /Try a guided demo/i })
+      .getByRole('button', { name: /Read the request/i })
       .first()
       .tap()
     await expect(p.locator('.fileFallback')).toBeVisible()
@@ -337,20 +340,18 @@ test('offline and import errors retain the original request', async ({ page: p }
   await p.goto(startUrl + '#work')
   const input = p.getByLabel('Client request', { exact: true })
   await input.fill('Build a gallery.')
-  if (!process.env.OFFLINE) {
-    const upload = p.getByLabel('Import client file')
-    await upload.setInputFiles({ name: 'empty.txt', mimeType: 'text/plain', buffer: Buffer.alloc(0) })
-    await expect(p.getByRole('alert')).toContainText('nonempty')
-    await upload.setInputFiles({
-      name: 'scope.txt',
-      mimeType: 'text/plain',
-      buffer: Buffer.from('No payments.'),
-    })
-    await expect(p.getByText(/scope.txt/)).toBeVisible()
-    await p.route('**/api/analyze', (route) => route.abort())
-  } else await expect(p.getByText(/Offline preview/)).toBeVisible()
+  const upload = p.getByLabel('Import client file')
+  await upload.setInputFiles({ name: 'empty.txt', mimeType: 'text/plain', buffer: Buffer.alloc(0) })
+  await expect(p.getByRole('alert')).toContainText('nonempty')
+  await upload.setInputFiles({
+    name: 'scope.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('No payments.'),
+  })
+  await expect(p.getByText('scope.txt', { exact: true })).toBeVisible()
+  if (!process.env.OFFLINE) await p.route('**/api/analyze', (route) => route.abort())
   await expect(input).toHaveValue('Build a gallery.')
-  await p.getByText('Analyze request').click()
+  await p.getByRole('button', { name: 'Analyze request', exact: true }).click()
   await expect(p.locator('.stationHead')).toContainText('Limited local analysis')
   await expect(p.locator('.overview')).toContainText('gallery')
 })
@@ -381,17 +382,12 @@ test('festival review, evidence, title and exact question export', async ({ page
   await expect(p.locator('.requirementIndex')).toContainText('ready before February 10')
   await p.getByRole('button', { name: /^Source for We do not need/ }).click()
   await expect(p.locator('mark')).toHaveText('We do not need a mobile application.')
-  await button('Investigation tools').focus()
-  await p.keyboard.press('Enter')
-  const dialog = p.getByRole('dialog', { name: 'Investigation tools' })
-  await expect(dialog).toBeVisible()
-  const firstTool = dialog.getByRole('button', { name: /^Dependencies and blockers/ })
-  await expect(firstTool).toBeVisible()
-  const box = await firstTool.boundingBox()
-  expect(box?.height).toBeLessThan(140)
-  await p.keyboard.press('Escape')
-  await expect(dialog).toBeHidden()
-  await expect(button('Investigation tools')).toBeFocused()
+  await expect(p.locator('#source-inspector')).toBeFocused()
+  const shortcuts = p.getByRole('group', { name: 'Project tools' })
+  await expect(shortcuts.getByRole('button')).toHaveCount(5)
+  await shortcuts.getByRole('button').first().focus()
+  await p.keyboard.press('Tab')
+  await expect(shortcuts.getByRole('button', { name: 'Client updates' })).toBeFocused()
   await button('Review questions').click()
   await p.getByText('All open decisions', { exact: true }).click()
   const questions = await p.locator('.questionDesk ol button').allTextContents()
@@ -525,8 +521,8 @@ test('brief approval and recorded test results require separate actions', async 
   await button('4 Brief').click()
   const checklist = p.locator('.completionRow').first()
   await expect(checklist).toContainText('No result recorded')
-  p.once('dialog', (dialog) => dialog.accept())
-  await checklist.getByRole('button', { name: 'Record criterion approval' }).click()
+  await checklist.getByRole('button', { name: 'Record client approval' }).click()
+  await p.getByRole('dialog', { name: 'Record client approval' }).getByRole('button', { name: 'Save approval' }).click()
   await expect(checklist).toContainText('Approved in project')
   await expect(checklist).toContainText('No result recorded')
   p.once('dialog', (dialog) => dialog.accept())
@@ -639,7 +635,8 @@ test('partner lab scores only local development observations and clears on proje
     requirements: ['search'], decisions: [], expectedChanges: [], regressions: []}
   const offline = {requirements: ['search'], decisions: [], changes: [], regressions: [],
     quoteValid: [true], confirmedSupported: [true], semanticErrors: [false], covered: [true], relevant: []}
-  const picker = p.getByLabel('Open development observations')
+  await p.getByText('Load a benchmark file', { exact: true }).click()
+  const picker = p.getByLabel('Benchmark results file')
   const upload = (value: unknown) => picker.setInputFiles({
     name: 'synthetic-test-only.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(value)),
   })
@@ -666,17 +663,36 @@ test('partner criterion approval is saved separately and rollback restores the p
   await p.getByLabel('Client request', { exact: true }).fill('Build a client portal. Our budget is $500. Launch January 10.')
   await button('Analyze request').click()
   await openTool(p, 'Completion checklist')
-  const requestApproval = p.getByRole('button', {name: /^Request approval for AC-/}).first()
-  p.once('dialog', d => d.dismiss())
+  const requestApproval = p.getByRole('button', {name: /^Record client approval for/}).first()
+  const confirmApproval = p.getByRole('dialog', { name: 'Record client approval' })
+  await p.evaluate(() => {
+    Reflect.set(window, 'briefReadyOriginalConfirm', window.confirm)
+    window.confirm = () => false
+  })
   await requestApproval.click()
+  await expect(confirmApproval).toBeVisible()
+  await confirmApproval.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(confirmApproval).toBeHidden()
   await expect(p.locator('.stationHead')).toContainText('V1')
-  p.once('dialog', d => d.accept())
   await requestApproval.click()
+  await expect(confirmApproval).toContainText('Passing the check is recorded separately')
+  await confirmApproval.getByRole('button', { name: 'Save approval' }).click()
+  await expect(confirmApproval).toBeHidden()
+  await expect(p.getByRole('status')).toContainText('Client approval saved')
   await expect(p.locator('.stationHead')).toContainText('V2')
-  await expect(p.getByText('Recorded as user-approved.', {exact: true})).toBeVisible()
+  await p.evaluate(() => {
+    window.confirm = Reflect.get(window, 'briefReadyOriginalConfirm')
+  })
+  await expect(p.getByText('Approval recorded', {exact: true})).toBeVisible()
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/Partner-criteria.jpg', fullPage: true })
   await button('4 Brief').click()
   await expect(p.locator('.completionRow').first()).toContainText('No result recorded')
+  await p.reload()
+  await button('Projects').click()
+  const savedProject = p.getByRole('dialog', { name: 'Saved projects' })
+  await savedProject.getByRole('button', { name: /V2$/ }).click()
+  await openTool(p, 'Completion checklist')
+  await expect(p.getByText('Approval recorded', {exact: true})).toBeVisible()
   await openTool(p, 'Client updates')
   await p.getByText('Version history & restoration', {exact: true}).click()
   p.once('dialog', d => d.accept())
@@ -684,7 +700,7 @@ test('partner criterion approval is saved separately and rollback restores the p
   await expect(p.locator('.stationHead')).toContainText('V3')
   await openTool(p, 'Completion checklist')
   await expect(requestApproval).toBeVisible()
-  await expect(p.getByText('Recorded as user-approved.', {exact: true})).toHaveCount(0)
+  await expect(p.getByText('Approval recorded', {exact: true})).toHaveCount(0)
 })
 
 test('industry suggestions keep excluded prices out of the active content decision', async ({ page: p }) => {
@@ -750,7 +766,8 @@ test('Evaluation Lab rejects malformed labels and keeps genuine match scores', a
   await p.getByLabel('Client request', { exact: true }).fill('Build a search form.')
   await button('Analyze request').click()
   await openTool(p, 'Evaluation lab')
-  const picker = p.getByLabel('Open development observations')
+  await p.getByText('Load a benchmark file', { exact: true }).click()
+  const picker = p.getByLabel('Benchmark results file')
   const gold = {id: 'synthetic-fixture', split: 'development', request: 'Build a search form.',
     requirements: ['search', 'filter'], decisions: [], expectedChanges: [], regressions: []}
   const offline = {requirements: ['search', 'sort'], decisions: [], changes: [], regressions: [],
@@ -775,4 +792,331 @@ test('Evaluation Lab rejects malformed labels and keeps genuine match scores', a
     await requirementsF1.evaluate(el => el.scrollIntoView({ block: 'center' }))
     await p.screenshot({ path: process.env.MAINTAINER_SHOTS + '/03b-Valid-labels-scored.jpg' })
   }
+})
+
+test('plain-language project results keep scope categories and evidence separate on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(startUrl)
+  await page.getByRole('button', { name: 'Start a project brief', exact: true }).click()
+  await page.getByLabel('Client request', { exact: true }).fill(request)
+  await page.getByRole('button', { name: 'Analyze request', exact: true }).click()
+
+  const required = page.getByRole('region', { name: 'What’s required' })
+  const unconfirmed = page.getByRole('region', { name: 'What’s unconfirmed' })
+  const conditional = page.getByRole('region', { name: 'Only if a condition is met' })
+  const excluded = page.getByRole('region', { name: 'Out of scope' })
+  const timing = page.getByRole('region', { name: 'Budget and timeline' })
+  await expect(required).toContainText('Digital menu')
+  await expect(required).not.toContainText(/table booking|online payments/i)
+  await expect(unconfirmed).toContainText(/January 15 or January 25/)
+  await expect(conditional).toContainText(/table booking.+budget/i)
+  await expect(excluded).toContainText('We do not want online payments.')
+  await expect(timing).toContainText('₹25,000')
+  await expect(timing).toContainText('Needs confirmation')
+  await expect(page.locator('.react-flow')).toHaveCount(0)
+  const fitsViewport = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+  expect(fitsViewport).toBe(true)
+
+  await excluded.getByRole('button', { name: /^Source for/ }).click()
+  await expect(page.locator('mark')).toHaveText('We do not want online payments.')
+  await expect(page.locator('#source-inspector')).toBeFocused()
+  const decisions = page.getByRole('region', { name: 'What to ask the client' })
+  await decisions.getByRole('button', { name: /Who supplies the photographs/ }).click()
+  await expect(page.getByRole('heading', { name: 'Who supplies the photographs and content?' })).toBeVisible()
+})
+
+test('all five settings work and carry over from the homepage to real projects', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.addInitScript(() => {
+    const create = AudioContext.prototype.createOscillator
+    Reflect.set(window, 'navigationNotes', 0)
+    AudioContext.prototype.createOscillator = function () {
+      Reflect.set(window, 'navigationNotes', Number(Reflect.get(window, 'navigationNotes')) + 1)
+      return create.call(this)
+    }
+  })
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  const toggle = (name: string) => settings.getByRole('checkbox', { name, exact: true })
+  const open = async () => {
+    await button('Settings').click()
+    await expect(settings).toBeVisible()
+  }
+
+  await page.goto(startUrl)
+  await expect(page.locator('.welcome h1')).toHaveCSS('color', 'rgb(245, 243, 238)')
+  await open()
+  await toggle('Light reading mode').check()
+  await expect(settings).toHaveCSS('background-color', 'rgb(255, 253, 247)')
+  await expect(page.locator('.welcome h1')).toHaveCSS('color', 'rgb(36, 35, 31)')
+  await toggle('Reduced motion').check()
+  await expect(page.locator('.welcome h1')).toHaveCSS('animation-name', 'none')
+  await toggle('2D workspace').check()
+  await expect(page.locator('.studio canvas')).toHaveCount(0)
+  await toggle('Navigation sounds').check()
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'navigationNotes'))).toBe(3)
+  await button('Close').click()
+
+  await button('Read the request').click()
+  await expect(page.getByText('Two messages, one change')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'navigationNotes'))).toBe(6)
+  await button('Preview sample inputs').click()
+  const draft = page.getByRole('textbox', { name: 'Request text' })
+  const testText = 'Email demo@example.com or call +91 98765 43210. Budget ₹25,000.'
+  await draft.fill(testText)
+  await page.getByText('Contact preview', { exact: true }).click()
+  const preview = page.getByLabel('Contact preview text')
+  await expect(preview).toHaveText('Email [email hidden] or call [phone hidden]. Budget ₹25,000.')
+  await expect(draft).toHaveValue(testText)
+  await open()
+  await toggle('Mask contact details in preview').uncheck()
+  await toggle('Navigation sounds').uncheck()
+  await button('Close').click()
+  await expect(preview).toHaveText(testText)
+  await button('BriefReady home').click()
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'navigationNotes'))).toBe(6)
+  await button('Start a project brief').click()
+  await expect(page.locator('.app.live')).toHaveClass(/\blight\b/)
+  await expect(page.getByRole('textbox', { name: 'Client request', exact: true })).toHaveCSS('color', 'rgb(36, 35, 31)')
+  await open()
+  await expect(toggle('Light reading mode')).toBeChecked()
+  await expect(toggle('Reduced motion')).toBeChecked()
+  await expect(toggle('2D workspace')).toBeChecked()
+  await expect(toggle('Mask contact details in preview')).not.toBeChecked()
+  await expect(toggle('Navigation sounds')).not.toBeChecked()
+  await toggle('2D workspace').uncheck()
+  await expect(page.locator('.studio canvas')).toHaveCount(1)
+  await toggle('Light reading mode').uncheck()
+  await expect(settings).toHaveCSS('background-color', 'rgb(24, 30, 41)')
+  await button('Close').click()
+  await page.reload()
+  await open()
+  await expect(toggle('Light reading mode')).not.toBeChecked()
+  await expect(toggle('2D workspace')).not.toBeChecked()
+  await expect(toggle('Reduced motion')).toBeChecked()
+})
+
+test('Saved projects explains browser storage and exports a portable backup', async ({ page }) => {
+  await page.goto(startUrl + '#work')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Projects').click()
+  const drawer = page.getByRole('dialog', { name: 'Saved projects' })
+  await expect(drawer).toContainText('saved in this browser')
+  await expect(drawer).toContainText('Your first project will appear here after you analyze a request.')
+  await expect(drawer.getByRole('button', { name: 'Delete all saved projects' })).toHaveCount(0)
+  await button('Close').click()
+  await page.getByPlaceholder('Project name').fill('Saved design project')
+  await page.getByLabel('Client request', { exact: true }).fill('Build a website. No payments.')
+  await button('Analyze request').click()
+  await button('Projects').click()
+  const record = drawer.getByRole('region', { name: 'Saved design project' })
+  await expect(record).toBeVisible()
+  const pending = page.waitForEvent('download')
+  await record.getByRole('button', { name: 'Export backup', exact: true }).click()
+  const backup = await pending
+  expect(backup.suggestedFilename()).toBe('BriefReady-Project-Backup.json')
+  await expect(drawer).toBeVisible()
+  await drawer.getByLabel('Import project backup').setInputFiles((await backup.path())!)
+  await expect(drawer).toBeHidden()
+  await expect(page.locator('.overview h2')).toHaveText('Saved design project (Imported)')
+})
+
+test('the file button attaches text from five document types without a server upload', async ({ page }) => {
+  const { PDFDocument } = await import('pdf-lib')
+  const { zipSync, strToU8 } = await import('fflate')
+  const pdf = await PDFDocument.create()
+  pdf.addPage().drawText('Build a gallery. No payments.')
+  const payloads = [
+    { name: 'request.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()) },
+    { name: 'budget.txt', mimeType: 'text/plain', buffer: Buffer.from('Our budget is ₹25,000.') },
+    { name: 'project.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.from(zipSync({
+      'word/document.xml': strToU8('<w:document xmlns:w="urn:word"><w:body><w:p><w:r><w:t>Build a contact form.</w:t></w:r></w:p></w:body></w:document>'),
+    })) },
+    { name: 'timeline.pptx', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', buffer: Buffer.from(zipSync({
+      'ppt/slides/slide1.xml': strToU8('<p:sld xmlns:p="urn:slide" xmlns:a="urn:chart"><a:p><a:r><a:t>Launch before February 10.</a:t></a:r></a:p></p:sld>'),
+    })) },
+    { name: 'client.eml', mimeType: 'message/rfc822', buffer: Buffer.from('From: example@example.com\r\nSubject: Client request\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nDo not include a mobile application.') },
+  ]
+  const sent: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/ingest')) sent.push(request.url())
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(startUrl + '#work')
+  const button = page.getByRole('button', { name: 'Choose file', exact: true })
+  await expect(button).toBeInViewport()
+  const pickerPosition = await button.boundingBox()
+  const editorPosition = await page.getByRole('textbox', { name: 'Client request' }).boundingBox()
+  expect(pickerPosition!.y).toBeLessThan(editorPosition!.y)
+  const event = page.waitForEvent('filechooser')
+  await button.click()
+  await (await event).setFiles(payloads[0])
+  const list = page.getByRole('list', { name: 'Attached sources' })
+  await expect(list.getByText('request.pdf · page 1')).toBeVisible()
+  for (const file of payloads.slice(1)) {
+    await page.getByLabel('Import client file').setInputFiles(file)
+    await expect(list.getByText(new RegExp(file.name))).toBeVisible()
+  }
+  expect(sent).toEqual([])
+  await page.getByRole('button', { name: 'Analyze request', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Out of scope' })).toContainText('No payments.')
+  await expect(page.getByRole('region', { name: 'Budget and timeline' })).toContainText('₹25,000')
+  await page.getByRole('button', { name: '1 Request', exact: true }).click()
+  await expect(page.getByText('Build a contact form.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Launch before February 10.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Do not include a mobile application.', { exact: true })).toBeVisible()
+})
+
+test('the Gemini option is visible before analysis and stays opt-in', async ({ page }) => {
+  await page.goto(startUrl + '#work')
+  const gemini = page.getByRole('checkbox', { name: 'Use Gemini for analysis', exact: true })
+  const analysis = page.getByRole('button', { name: 'Analyze request', exact: true })
+  await expect(gemini).toBeVisible()
+  await expect(gemini).not.toBeChecked()
+  const geminiBox = await gemini.boundingBox()
+  const analysisBox = await analysis.boundingBox()
+  expect(geminiBox!.y).toBeLessThan(analysisBox!.y)
+  if (process.env.OFFLINE) {
+    await expect(gemini).toBeDisabled()
+    await expect(page.getByText(/Open BriefReady on the configured local server/)).toBeVisible()
+  } else {
+    await expect(gemini).toBeEnabled()
+    await gemini.check()
+    await expect(page.getByLabel('Import client file')).toHaveAttribute('accept', /\.png/)
+    await gemini.uncheck()
+    await expect(page.getByLabel('Import client file')).not.toHaveAttribute('accept', /\.png/)
+  }
+})
+
+test('local accounts separate encrypted projects from guest work and reopen after sign-in', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first()
+  const password = 'only-for-this-test'
+  await page.goto(startUrl)
+  await button('Sign in').click()
+  const disclosure = page.getByRole('dialog')
+  await expect(disclosure).toContainText('Guest projects are stored locally in this browser without app-level encryption.')
+  await expect(disclosure).toContainText('Projects saved while signed in are encrypted in this browser.')
+  await expect(disclosure).toContainText('Clearing or losing browser data can remove projects in either mode.')
+  await expect(disclosure).toContainText('downloaded backups are readable files.')
+  await button('Create account').click()
+  const form = page.locator('.accountForm')
+  await form.getByLabel('Username').fill('account-test')
+  await form.getByLabel('Password').fill(password)
+  await form.getByRole('button', { name: 'Create account' }).click()
+  await page.getByPlaceholder('Project name').fill('Account-only example')
+  await page.getByLabel('Client request', { exact: true }).fill('Build a contact form.')
+  await button('Analyze request').click()
+  await expect(page.locator('.overview h2')).toHaveText('Account-only example')
+  const raw = await page.evaluate(async () => {
+    const names = await indexedDB.databases()
+    const accountDb = names.find(database => database.name?.startsWith('briefready-core-'))?.name
+    if (!accountDb) throw Error('Missing account project database')
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open(accountDb)
+      open.onsuccess = () => resolve(open.result)
+      open.onerror = () => reject(open.error)
+    })
+    try {
+      return await new Promise(resolve => {
+        const get = db.transaction('projects').objectStore('projects').getAll()
+        get.onsuccess = () => resolve(get.result[0])
+      })
+    } finally { db.close() }
+  })
+  expect(raw).toMatchObject({ nonce: expect.any(Array), data: expect.any(String) })
+  expect(JSON.stringify(raw)).not.toContain('Account-only example')
+  expect(JSON.stringify(raw)).not.toContain('Build a contact form.')
+  await button('Sign out').click()
+  await button('Start a project brief').click()
+  await button('Projects').click()
+  await expect(page.getByRole('dialog')).not.toContainText('Account-only example')
+  await page.goto(startUrl + '#home')
+  await button('Sign in').click()
+  await form.getByLabel('Username').fill('account-test')
+  await form.getByLabel('Password').fill('mismatched-test-password')
+  await form.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(form.getByRole('alert')).toBeVisible()
+  await form.getByLabel('Password').fill(password)
+  await form.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await button('Projects').click()
+  await expect(page.getByRole('dialog')).toContainText('Account-only example')
+})
+
+test('guided tour fills the request and opens the editable second version', async ({ page }) => {
+  await page.goto(startUrl)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Try a guided demo').click()
+  await expect(page.locator('.tourSheet')).toContainText('We do not want online payments.')
+  await button('Next').click()
+  await expect(page.locator('.tourSlip').last()).toContainText('Excluded')
+  await button('Next').click()
+  await expect(page.locator('.tourSheet mark')).toHaveText('We do not want online payments.')
+  await button('Next').click()
+  await expect(page.locator('.tourSpeech').last()).toContainText('January 25')
+  await button('Next').click()
+  await expect(page.locator('.tourSheet')).toContainText('Project brief · V2')
+  await button('Open brief').click()
+  await expect(page.locator('.approvalStamp')).toContainText('Draft brief')
+  await expect(page.locator('.station')).toContainText('January 25')
+})
+
+test('email import and calendar work on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(startUrl)
+  const click = (name: string) => page.getByRole('button', {name, exact:true}).first().click()
+  await click('Calendar')
+  await click('Next month')
+  await click('14')
+  const download = page.waitForEvent('download')
+  await page.getByText(/Download event/).click()
+  expect(readFileSync(await (await download).path(), 'utf8')).toContain('BEGIN:VEVENT')
+  await click('Close')
+  await click('Start a project brief')
+  await click('Import email')
+  const dialog = page.getByRole('dialog')
+  expect(await dialog.locator('h2').evaluate(el => el.clientWidth)).toBeGreaterThan(80)
+  const chooser = page.waitForEvent('filechooser')
+  await click('Choose .eml file')
+  await (await chooser).setFiles({
+    name:'client.eml', mimeType:'message/rfc822',
+    buffer:Buffer.from('From: Customer <client@example.com>\r\nSubject: Website\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Build a website with a contact form.</p><p>Launch before February 10.</p>')
+  })
+  await page.locator('.attachedSources').waitFor()
+  await click('Analyze request')
+  await page.locator('.overview').first().waitFor()
+  await click('Calendar')
+  await expect(dialog.getByText(/February 10/).first()).toBeVisible()
+  await click('Close')
+  await click('Search')
+  await page.getByLabel('Search requirements').fill('February')
+  await page.locator('.mailResult').first().click()
+  await expect(page.locator('#source-inspector mark').first()).toBeVisible()
+})
+
+test('email reminders stay at intake without fabricated scope or remote link requests', async ({ page }) => {
+  const { reminderEml } = await import('./fixtures/semantic-reminder')
+  const linkedRequests: string[] = []
+  page.on('request', request => {
+    if (request.url().includes('example.invalid')) linkedRequests.push(request.url())
+  })
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.goto(startUrl)
+  await button('Start a project brief').click()
+  await button('Import email').click()
+  const chooser = page.waitForEvent('filechooser')
+  await button('Choose .eml file').click()
+  await (await chooser).setFiles({name:'event-reminder.eml', mimeType:'message/rfc822', buffer:Buffer.from(reminderEml)})
+  await page.locator('.attachedSources').waitFor()
+  await button('Analyze request').click()
+  await expect(page.getByRole('alert')).toContainText('No project requirements found')
+  await expect(page.getByRole('alert')).toContainText('event invitation or reminder')
+  await expect(page.locator('.overview')).toHaveCount(0)
+  expect(linkedRequests).toEqual([])
+  if (process.env.SEMANTIC_SHOTS) await page.screenshot({path:process.env.SEMANTIC_SHOTS + '/01-reminder-at-intake.jpg'})
+  await page.getByLabel('Client request', {exact:true}).fill('Build a reporting portal. Include analytics only if approved. Our budget is $500. Launch by July 12.')
+  await button('Analyze request').click()
+  await expect(page.locator('.overview').first()).toBeVisible()
+  await expect(page.locator('.overview').first()).toContainText('reporting portal')
+  await expect(page.locator('.overview').first()).not.toContainText('access_token')
+  if (process.env.SEMANTIC_SHOTS) await page.screenshot({path:process.env.SEMANTIC_SHOTS + '/02-mixed-source-scope.jpg'})
 })

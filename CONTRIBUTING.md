@@ -2,7 +2,9 @@
 
 The stable core lives on main. Start each change from the latest main and submit it for review on your own branch. Use a Git name and email associated with your own GitHub account for commits. Check your local identity with git var GIT_AUTHOR_IDENT before the first commit.
 
-## Dharsitha’s integration branch
+## Partner contribution workflow (historical integration example)
+
+Dharsitha’s existing contributions were integrated via PR #1. The steps below describe how to prepare future module contributions, not a request to re-import her existing modules. The production candidate remains under review in PR #2; consult [current verification](docs/PRODUCTION_VERIFICATION.md).
 
 1. After the maintainer shares the repository URL and invites you, sign into GitHub with your own account. Clone the shared repository and branch from its main. Replace the example URL with the real one.
 

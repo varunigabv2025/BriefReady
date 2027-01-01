@@ -1,6 +1,6 @@
 # Local assets and third-party notices
 
-The studio entrance texture in `assets/entry.png` was generated with OpenAI image generation for this project. It is included locally. The brand mark, projective mesh, furniture, visualizations, animations and Web Audio navigation tones were created for this prototype. The client, project records and all supporting evidence are fictional. No externally hosted visual assets or fonts are required.
+The studio entrance texture in `assets/entry.webp` was generated with OpenAI image generation for this project. It is included locally. The brand mark, projective mesh, furniture, visualizations, animations and Web Audio navigation tones were created for this prototype. The client, project records and all supporting evidence are fictional. No externally hosted visual assets or fonts are required.
 
 The fonts are Manrope, IBM Plex Mono and Instrument Serif, distributed by Fontsource under SIL OFL 1.1. Lucide supplies the interface icons. The installed runtime packages provide the following license notices. The lockfile also records versions for the development tools.
 
@@ -3560,3 +3560,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+The hosted and standalone builds use a lossless WebP re-encoding of the same entrance texture.

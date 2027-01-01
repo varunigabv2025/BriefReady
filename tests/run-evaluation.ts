@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { Benchmark } from '../src/core/evaluate'
+import { assessSources, NoProjectScope } from '../src/core/evidence'
+import { redactBriefData } from '../src/core/privacy'
 import { create, head, derive, preview, propose } from '../src/core/engine'
 import { extractionStages, modelName } from '../server/provider'
 import type { Doc, Session } from '../src/core/contracts'
@@ -20,6 +22,15 @@ function prediction(session: Session, reply?: string) {
     }
   }
   return { requirements: v.items, decisions: graph.questions, coverage: graph.coverage, update }
+}
+
+function predict(docs: Doc[], id: string, reply?: string, ai?: unknown, mode?: string) {
+  try {
+    return prediction(create(docs, id, ai, mode), reply)
+  } catch (error) {
+    if (!(error instanceof NoProjectScope)) throw error
+    return { requirements: [], decisions: [], coverage: [], update: null, status: 'no project scope' }
+  }
 }
 
 async function main() {
@@ -45,9 +56,13 @@ async function main() {
   let failures = 0
   for (const c of dataset) {
     const docs: Doc[] = [{ id: c.id, name: 'Benchmark input', text: c.request, origin: 'text' }]
-    const offline = prediction(create(docs, c.id), c.reply)
+    const offline = predict(docs, c.id, c.reply)
     if (!live) {
       rows.push({ id: c.id, split: c.split, offline, live: null })
+      continue
+    }
+    if (!assessSources(docs).scope.length) {
+      rows.push({ id: c.id, split: c.split, offline, live: { status: 'not run · no eligible scope' } })
       continue
     }
     try {
@@ -60,10 +75,7 @@ async function main() {
           raw,
           exact,
           semanticCandidates: verified,
-          full: prediction(
-            create(docs, c.id, verified, 'Google Gemini (' + modelName() + ') + local rules'),
-            c.reply,
-          ),
+          full: predict(docs, c.id, c.reply, verified, 'Google Gemini (' + modelName() + ') + local rules'),
         },
       })
     } catch {
@@ -75,6 +87,9 @@ async function main() {
   const sourcePaths = [
     'src/core/engine.ts',
     'src/core/evidence.ts',
+    'src/core/intent.ts',
+    'src/core/language.ts',
+    'src/core/privacy.ts',
     'src/core/acceptance.ts',
     'server/provider.ts',
     'tests/run-evaluation.ts',
@@ -89,7 +104,7 @@ async function main() {
     failures,
     rows,
   }
-  writeFileSync(destination, JSON.stringify(payload, null, 2), { flag: 'wx', mode: 0o600 })
+  writeFileSync(destination, JSON.stringify(redactBriefData(payload), null, 2), { flag: 'wx', mode: 0o600 })
   console.log(
     'Captured ' + rows.length + ' cases, ' + failures + ' live failures. No benchmark scores computed.',
   )

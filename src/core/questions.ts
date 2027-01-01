@@ -1,8 +1,9 @@
 import type { R } from './contracts'
+import { redactPrivate } from './privacy'
 import { clean } from './language'
 
 export function askAbout(r: R, budget?: R) {
-  const label = clean(r.label)
+  const label = clean(redactPrivate(r.label))
   const simpleLabel = label.replace(/^(?:We (?:need|want|might need) |Include |Add )/i, '')
   const feature = simpleLabel.split(/,?\s+(?:but\s+)?only if\b/i)[0]
   const amount =

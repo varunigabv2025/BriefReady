@@ -1,6 +1,6 @@
 # Run the credentialed Gemini checks
 
-Use the terminal on the computer where your private .env is available. Run from the BriefReady folder containing package.json. The ZIP includes an empty .env.example. If the private file already exists, keep it and leave it out of the ZIP.
+Use the terminal on the computer where your private .env is available. Run from the BriefReady folder containing package.json. The repository includes .env.example with configuration defaults and no private credential values. If the private file already exists, keep it and leave it out of the ZIP.
 
     npm ci
     npm run gemini:smoke
@@ -11,6 +11,8 @@ The smoke command first makes a minimal plain-text Gemini request, then checks s
 The commands print a constrained model identifier, statuses and counts. They omit tokens, raw claims and media transcripts. On provider HTTP errors, they may include Google's error message after stripping credentials, URLs, email addresses and phone numbers; request and response bodies are never printed. Exit 0 means all executed checks passed. Exit 1 indicates at least one failed check. Exit 2 means the key was missing from that process and no provider request was sent. A completed smoke check does not measure accuracy or replace independently labelled evaluation.
 
 For optional custom media use `npm run gemini:smoke -- ./sample.png ./sample.wav ./sample.mp4`. Use your own short, non-sensitive files under 5 MB. The originals are sent to the provider unmasked. The custom-media check verifies structured response and the review gate. Check the actual wording against the original in the Evidence inspector.
+
+The previously recorded credentialed Windows audit is in [intelligence verification](INTELLIGENCE_VERIFICATION.md). It has not been independently repeated against the exact application commit published in PR #2; local mocked/unit and HTTP checks do not establish live provider success. See [production verification](PRODUCTION_VERIFICATION.md).
 
 ## Private configuration
 

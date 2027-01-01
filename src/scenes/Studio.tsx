@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState } from 'react'
-import art from '../../assets/entry.png'
+import art from '../../assets/entry.webp'
 import type { create } from './room'
 export function Studio({
   screen,
@@ -13,7 +13,18 @@ export function Studio({
   const ref = useRef<HTMLCanvasElement>(null),
     api = useRef<ReturnType<typeof create> | null>(null)
   const [failed, fail] = useState(false)
-  const useGL = enabled && !failed
+  const [ready, setReady] = useState(import.meta.env.MODE !== 'hosted' || screen !== -1)
+  useEffect(() => {
+    if (ready) return
+    if (screen !== -1) { setReady(true); return }
+    if (!window.requestIdleCallback) {
+      const timer = window.setTimeout(() => setReady(true), 300)
+      return () => window.clearTimeout(timer)
+    }
+    const id = window.requestIdleCallback(() => setReady(true), { timeout: 1800 })
+    return () => window.cancelIdleCallback(id)
+  }, [screen, ready])
+  const useGL = enabled && !failed && ready
   useEffect(() => {
     if (!useGL) return
     let live = true

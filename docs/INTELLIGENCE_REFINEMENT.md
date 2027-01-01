@@ -1,5 +1,7 @@
 # Targeted UX and intelligence refinement
 
+> Historical milestone record. Counts, source identifiers, feature/branch status and limitations below refer to that milestone, not the integrated production candidate. See [current production verification](PRODUCTION_VERIFICATION.md) for the current baseline and outstanding checks.
+
 ## Root cause and processing mode
 
 The screenshot identifies the result as local rules. It gives no server request trace or Gemini response for that run. Replaying the exact festival text with the pre-refinement build reproduced the classification and question issues without Gemini.

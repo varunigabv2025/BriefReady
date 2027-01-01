@@ -1,6 +1,36 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const origin = 'http://127.0.0.1:5173'
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { allocatePort, startServer, stopServer } from './server-process.mjs'
+
+let existingListener
+await new Promise(resolve => {
+  const listener = createServer(socket => socket.end('existing development listener'))
+  listener.once('error', () => resolve())
+  listener.listen(5173, '127.0.0.1', () => { existingListener = listener; resolve() })
+})
+
+const port = await allocatePort()
+assert.notEqual(port, 5173)
+const origin = `http://127.0.0.1:${port}`
+const temp = mkdtempSync(join(tmpdir(), 'briefready-http-'))
+const env = {
+  ...process.env,
+  NODE_ENV: 'development',
+  HOST: '127.0.0.1',
+  PORT: String(port),
+  GOOGLE_VAULT_DIR: join(temp, 'vault'),
+  AI_USAGE_DIR: join(temp, 'ai-usage'),
+}
+delete env.GEMINI_API_KEY
+delete env.GOOGLE_CLIENT_ID
+delete env.GOOGLE_CLIENT_SECRET
+delete env.GOOGLE_OAUTH_REDIRECT_URI
+const child = await startServer({ port, env, timeoutMs: 15000 })
+
+try {
 async function post(path, body, status = 200, source = origin) {
   const response = await fetch(origin + '/api/' + path, {
     method: 'POST',
@@ -65,3 +95,21 @@ for (const query of ['?utm_source=review', '?a=1&b=2', '?']) {
 assert.equal((await fetch(origin + '/.env?utm_source=test')).status, 403)
 await post('export?utm_source=test', { session }, 404)
 console.log('Root queries return the app. Private paths and API query variants stay blocked.')
+const reminder = [{ ...docs[0], text: 'Event reminder. You are invited to our orientation. Please join at https://invite.example.invalid/room?token=FAKE_HTTP_ONLY.' }]
+const rejection = await post('analyze', { docs: reminder, name: 'Synthetic event', consent: true }, 422)
+assert.equal(rejection.code, 'NoProjectScope')
+assert.match(rejection.error, /No project requirements found/)
+assert.doesNotMatch(JSON.stringify(rejection), /FAKE_HTTP_ONLY|example\.invalid/)
+const mixed = await post('analyze', { docs: [...reminder, {
+  id: crypto.randomUUID(), name: 'Synthetic client request', origin: 'text',
+  text: 'Build an archive portal. Link the help page to https://manual.example.invalid/help?token=FAKE_EXPORT_ONLY. Our budget is $500. Launch by July 12.',
+}], name: 'Synthetic mixed project', consent: false })
+const safeExport = await post('export', { session: mixed })
+assert.equal(mixed.versions[0].items.length, 4)
+assert.doesNotMatch(JSON.stringify(safeExport), /FAKE_(?:EXPORT|HTTP)_ONLY|example\.invalid/)
+console.log('No-scope status, mixed-source extraction and export redaction passed.')
+} finally {
+  await stopServer(child, 5000)
+  rmSync(temp, { recursive: true, force: true })
+  if (existingListener) await new Promise(resolve => existingListener.close(resolve))
+}

@@ -1,4 +1,3 @@
-import { PDFDocument } from 'pdf-lib'
 import type { briefDocument } from './briefDocument'
 
 export function downloadText(text: string, filename: string, mime = 'text/plain;charset=utf-8') {
@@ -14,6 +13,7 @@ function downloadBlob(blob: Blob, filename: string) {
 }
 
 export async function clientPdf(data: ReturnType<typeof briefDocument>) {
+  const { PDFDocument } = await import('pdf-lib')
   const pdf = await PDFDocument.create()
   pdf.setTitle(data.title + ' · ' + data.status)
   const canvas = document.createElement('canvas')

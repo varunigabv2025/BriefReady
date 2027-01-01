@@ -1,5 +1,7 @@
 # V2 feature status
 
+> Historical milestone record. Counts, source identifiers, feature/branch status and limitations below refer to that milestone, not the integrated production candidate. See [current production verification](PRODUCTION_VERIFICATION.md) for the current baseline and outstanding checks.
+
 | Area | Implemented and checked locally | Remaining verification or integration |
 |---|---|---|
 | Gemini | Server-only SDK, schema validation, exact quote filtering, independent corroboration, uncertainty checks, retry/deadline and explicit fallback labels | A configured key is required to run live text and media smoke tests. |

@@ -1,5 +1,7 @@
 # BriefReady Core V4 • UX verification
 
+> Historical milestone record. Counts, source identifiers, feature/branch status and limitations below refer to that milestone, not the integrated production candidate. See [current production verification](PRODUCTION_VERIFICATION.md) for the current baseline and outstanding checks.
+
 31 December 2026 • Node 24.24.0 • Linux • headless Chromium 158.0.8127.0
 
 ## Scope and checkpoint

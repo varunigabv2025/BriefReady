@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { modelName, extractionStages, providerIssue, textGenerationSmoke } from '../server/provider'
+import { modelName, extractionStages, providerIssue, redact, textGenerationSmoke, transcribe } from '../server/provider'
 import { ingest } from '../server/ingest'
 import { create, head } from '../src/core/engine'
 import { auditEngineChecks, auditText, engineNames } from './audit-engines'
@@ -24,31 +24,68 @@ async function smoke() {
   const args = process.argv.slice(2)
   const audit = args.includes('--audit')
   const model = modelName()
+  const providerCalls = { attempts: 0, succeeded: 0, failed: 0 }
+  const onAttempt = (succeeded: boolean) => {
+    providerCalls.attempts++
+    if (succeeded) providerCalls.succeeded++
+    else providerCalls.failed++
+  }
+  const providerOptions = { timeoutMs: 25_000, maxOutputTokens: 2048, onAttempt }
   let failures = 0
   function result(check: string, status: 'pass' | 'fail' | 'not run', detail: string, extra: object = {}) {
     console.log(JSON.stringify({ audit: marker, check, status, detail, ...extra }))
     if (status === 'fail') failures++
   }
   try {
-    await textGenerationSmoke(AbortSignal.timeout(35_000))
+    await textGenerationSmoke(AbortSignal.timeout(30_000), { timeoutMs: 25_000, onAttempt })
     result('Plain-text generation', 'pass', 'Gemini returned text without structured-output parameters', { model })
   } catch (error) {
     result('Plain-text generation', 'fail', providerIssue(error), { model })
     if (audit)
       for (const name of engineNames)
         result(name, 'not run', 'Plain-text preflight did not succeed')
-    console.log(JSON.stringify({ audit: marker, model, mediaChecks: 0, failures }))
+    console.log(JSON.stringify({ audit: marker, model, mediaChecks: 0, providerCalls, failures }))
     process.exitCode = 1
     return
   }
   let checksRecorded = false
   try {
-    const docs = [
-      { id: 'live-audit', name: 'Fictional museum request', text: auditText, origin: 'text' as const },
-    ]
-    const s = await extractionStages(docs, AbortSignal.timeout(65_000))
+    const source = [
+      'From: synthetic@example.invalid',
+      'Subject: Fictional museum project',
+      'Content-Type: text/plain; charset=UTF-8',
+      '',
+      auditText,
+      'Reference: https://example.invalid/spec?utm_source=synthetic.',
+    ].join('\r\n')
+    const docs = await ingest(
+      'Synthetic project.eml',
+      Buffer.from(source),
+      false,
+      AbortSignal.timeout(30_000),
+    )
+    const urlRetained = docs.length === 1 && docs[0].text.includes('https://example.invalid/spec?utm_source=synthetic')
+    const outboundMasked = docs.length === 1 &&
+      !redact(docs[0].text).includes('example.invalid') &&
+      !redact(docs[0].text).includes('utm_source')
+    result(
+      'Synthetic EML ingestion and URL handling',
+      urlRetained && outboundMasked ? 'pass' : 'fail',
+      urlRetained && outboundMasked
+        ? 'Original source retains the URL; provider-bound text masks the host and tracking parameter'
+        : 'Source parsing, URL retention or outbound masking assertion failed',
+      { documents: docs.length },
+    )
+    const s = await extractionStages(docs, AbortSignal.timeout(60_000), providerOptions)
     result('Credentialed request', 'pass', 'Google Gemini returned schema-valid structured data', { model })
     const payment = s.verified.claims.some((c) => c.mode === 'excluded' && /online payments/i.test(c.quote))
+    const conditional = s.exact.claims.some((c) => c.mode === 'conditional' && /booking/i.test(c.quote))
+    result(
+      'Conditional requirement',
+      conditional ? 'pass' : 'fail',
+      conditional ? 'Conditional booking scope retained as structured data' : 'Conditional booking scope not retained',
+      { exact: s.exact.claims.length },
+    )
     result(
       'Text extraction',
       s.raw.claims.length && payment ? 'pass' : 'fail',
@@ -101,6 +138,7 @@ async function smoke() {
         readFileSync(path),
         true,
         AbortSignal.timeout(35_000),
+        async (media, signal) => transcribe(media, signal, providerOptions),
       )
       const project = create(transcripts, 'Media verification')
       const gate =
@@ -123,7 +161,7 @@ async function smoke() {
       result(label, 'fail', providerIssue(error))
     }
   }
-  console.log(JSON.stringify({ audit: marker, model, mediaChecks: files.length, failures }))
+  console.log(JSON.stringify({ audit: marker, model, mediaChecks: files.length, providerCalls, failures }))
   if (failures) process.exitCode = 1
 }
 smoke().catch((error) => {

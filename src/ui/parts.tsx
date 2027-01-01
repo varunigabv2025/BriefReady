@@ -1,3 +1,4 @@
+import brandMark from '../../assets/briefready-mark.svg'
 import { useEffect, useRef, type ReactNode } from 'react'
 import {
   X,
@@ -29,19 +30,7 @@ export const icons = [
 export function Brand({ home }: { home: () => void }) {
   return (
     <button className="brand" onClick={home} aria-label="BriefReady home">
-      <svg
-        width="39"
-        height="39"
-        viewBox="0 0 40 40"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinejoin="round"
-      >
-        <path d="M3 12 20 3l17 9-17 9Z" />
-        <path d="m3 19 17 9 17-9" />
-        <path d="m3 26 17 9 17-9" />
-      </svg>
+      <img className="brandMark" src={brandMark} alt="" width="40" height="40" />
       BriefReady<span>AceTech</span>
     </button>
   )
