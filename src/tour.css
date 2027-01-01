@@ -176,3 +176,46 @@
   .live .uploadChoices .emailButton {width:100%}
   .live .uploadChoices > div:last-child > span {margin:5px 0}
 }
+
+/* Account surface: a compact, responsive card using the Evidence Room palette. */
+.app .brand .brandWordmark {display:grid;gap:1px;margin:0;padding:0;border:0;line-height:1.1;text-align:left;color:var(--text);font-family:Manrope,sans-serif;letter-spacing:-.045em;text-transform:none}
+.app .brand .brandWordmark strong {font-size:clamp(19px,2vw,25px);font-weight:800}
+.app .brand .brandWordmark small {font:9px var(--mono);letter-spacing:.18em;color:var(--brass)}
+.app .brandMark {width:clamp(34px,3.5vw,44px);height:auto;flex:none}
+.app .accountButton {background:var(--soft);border-color:var(--line);border-radius:999px;padding:5px 11px 5px 5px;min-height:42px;gap:8px;color:var(--text)}
+.app .accountButton:hover {border-color:var(--brass);color:var(--brass)}
+.accountNavAvatar {width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:var(--well);border:1px solid var(--line);color:var(--brass);font-weight:800}
+.app dialog.accountDialog {width:min(490px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:22px}
+.accountDialog .popup {padding:24px}
+.accountDialog .popup>.row:first-child {margin-bottom:6px;align-items:center}
+.accountDialog h2 {font-size:clamp(30px,5vw,40px);line-height:1.15;margin:0}
+.accountDialog .accountForm,.accountDialog .accountPanel {display:grid;gap:12px}
+.accountDialog .accountIntro {margin:0 0 4px;font-size:14px;line-height:1.5;color:var(--sub)}
+.accountDialog .googleButton {min-height:48px;display:flex;gap:10px;border-radius:10px;padding:10px 13px;font-weight:750}
+.accountGoogleGlyph {font-size:19px;color:#2458b4;font-weight:800;line-height:1}
+.accountDialog .googleButton>svg {margin-left:auto}
+.accountDialog .accountDivider {display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px;margin:1px 0}
+.accountDivider::before,.accountDivider::after {content:'';height:1px;background:var(--line);flex:1}
+.accountDialog label {display:block;margin:0;font-size:13px;font-weight:650;color:var(--text)}
+.app .accountDialog .popup label input:not([type=checkbox]):not([type=file]),.app .accountDialog .accountPassword input {margin:5px 0 0;min-height:43px;border-radius:9px;padding:10px 12px;background:var(--soft);border:1px solid var(--line)}
+.app .accountDialog .accountPassword {position:relative;margin-top:-8px}
+.app .accountDialog .accountPassword input {width:100%;padding-right:44px}
+.accountPassword button {position:absolute;right:6px;top:50%;transform:translateY(-45%);height:32px;width:32px}
+.accountDialog .accountHint {margin:0;font-size:12px;line-height:1.5;color:var(--sub)}
+.accountDialog .accountSubmit {min-height:45px;justify-content:center;gap:9px;font-weight:800;border-radius:10px}
+.accountDialog .accountSwitch {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:var(--sub)}
+.accountSwitch button {color:var(--brass);text-decoration:underline;text-underline-offset:3px;font-size:13px}
+.accountGuest {color:var(--text);min-height:34px;font-size:13px}
+.accountPrivacy {display:flex;align-items:flex-start;gap:10px;padding:12px;margin-top:14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);color:var(--sub);font-size:12px;line-height:1.55}
+.accountPrivacy>svg,.accountCapability>svg {flex:none;color:var(--brass);margin-top:1px}
+.accountPrivacy strong,.accountCapability strong {display:block;color:var(--text);font-size:13px}
+.accountPrivacy p,.accountCapability p {margin:3px 0 0;font-size:12px;line-height:1.5}
+.accountDialog .accountError {margin:0;padding:10px 12px;border:1px solid #c77667;border-radius:9px;background:#bd605018;color:var(--text);font-size:13px;overflow-wrap:anywhere}
+.accountIdentity {display:flex;align-items:center;gap:13px;padding:14px;background:var(--well);border-radius:13px;border:1px solid var(--line);min-width:0}
+.accountIdentity>div {min-width:0;display:grid;gap:4px}
+.accountIdentity strong {font-size:15px;overflow-wrap:anywhere}
+.accountAvatar {display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:14px;background:#efd5a1;color:#17202c;font-size:23px;font-weight:800}
+.accountEyebrow {color:var(--brass);font-size:11px;letter-spacing:.035em}
+.accountCapability {display:flex;align-items:flex-start;gap:10px;padding:3px 2px}
+.accountDialog .accountLogout {min-height:43px}
+@media(max-width:480px) {.accountDialog .popup {padding:18px}.accountDialog .accountPrivacy {margin-top:12px}.app.landing .accountButton {padding:4px 8px 4px 4px}.accountNavAvatar {width:26px;height:26px}}

@@ -68,6 +68,9 @@ test('successful Gemini analysis with no model candidates is labelled live witho
   expect(provider).toHaveBeenCalledTimes(1)
 })
 test.each([
+  [403, undefined, true, 'backend rejected the request'],
+  [404, undefined, true, 'analysis endpoint was not found'],
+  [502, undefined, true, 'gateway could not reach'],
   [429, 'AI request limit reached. Try again later.', true, 'Gemini request limit was reached'],
   [429, 'Try again shortly.', true, 'analysis service is rate limited'],
   [503, 'AI processing is temporarily disabled.', true, 'temporarily disabled'],

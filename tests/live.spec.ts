@@ -1026,6 +1026,9 @@ test('local accounts separate encrypted projects from guest work and reopen afte
   expect(raw).toMatchObject({ nonce: expect.any(Array), data: expect.any(String) })
   expect(JSON.stringify(raw)).not.toContain('Account-only example')
   expect(JSON.stringify(raw)).not.toContain('Build a contact form.')
+  await button('Account').click()
+  await expect(page.getByRole('dialog', {name: 'Your account'})).toContainText('account-test')
+  await expect(page.getByRole('dialog', {name: 'Your account'})).toContainText('Encrypted projects')
   await button('Sign out').click()
   await button('Start a project brief').click()
   await button('Projects').click()
@@ -1160,4 +1163,23 @@ test('public synthetic demo and email-file alternative are accessible without Go
   await button('Download JSON').click()
   expect(JSON.parse(readFileSync((await (await json).path())!, 'utf8')).title).toContain('Saffron Table')
   expect(googleRequests).toEqual([])
+})
+
+test('account dialog has visible sign-in, guest, and password controls across viewports', async ({ page }) => {
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(startUrl)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).first().click()
+    const dialog = page.getByRole('dialog', { name: 'Sign in' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Continue as guest' })).toBeVisible()
+    await expect(dialog.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password')
+    await dialog.getByRole('button', { name: 'Show entered text' }).click()
+    await expect(dialog.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text')
+    await dialog.getByRole('button', { name: 'Hide entered text' }).click()
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(dialog).not.toBeVisible()
+  }
 })

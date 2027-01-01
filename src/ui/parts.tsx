@@ -31,7 +31,7 @@ export function Brand({ home }: { home: () => void }) {
   return (
     <button className="brand" onClick={home} aria-label="BriefReady home">
       <img className="brandMark" src={brandMark} alt="" width="40" height="40" />
-      BriefReady<span>AceTech</span>
+      <span className="brandWordmark"><strong>BriefReady</strong><small>ACETECH</small></span>
     </button>
   )
 }
@@ -76,10 +76,12 @@ export function Modal({
   title,
   close,
   children,
+  className,
 }: {
   title: string
   close: () => void
   children: ReactNode
+  className?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -94,6 +96,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
+      className={className}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()
