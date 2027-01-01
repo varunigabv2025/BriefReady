@@ -1,10 +1,11 @@
+import { currentAccount, encodeRecord, decodeRecord } from './account'
 import { openDB } from 'idb'
 import { validate } from './engine'
 import type { Session } from './contracts'
 
 const DB = 'briefready-core'
 const db = () =>
-  openDB(DB, 2, {
+  openDB(currentAccount() ? DB + "-" + currentAccount()?.id : DB, 2, {
     upgrade(d, from) {
       if (from < 1) d.createObjectStore('projects')
       if (from < 2) d.createObjectStore('recovery')
@@ -46,13 +47,13 @@ export async function historyList() {
     for (const [index, value] of raw.entries()) {
       const id = String(keys[index])
       try {
-        const session = await unpack(value)
+        const session = await unpack(await decodeRecord(value))
         if (session.id !== id) throw Error('Project identity mismatch.')
         projects.push(session)
       } catch {
         let recoverable = false
         try {
-          recoverable = (await unpack(await d.get('recovery', id))).id === id
+          recoverable = (await unpack(await decodeRecord(await d.get('recovery', id)))).id === id
         } catch {
           /* No readable checkpoint. */
         }
@@ -86,15 +87,17 @@ export function checkAppend(previous: Session, next: Session) {
 }
 
 export async function save(raw: Session) {
+  const account = currentAccount()
   const s = validate(raw),
     d = await db()
   try {
     const current = await d.get('projects', s.id)
-    const previous = current === undefined ? undefined : await unpack(current)
+    const previous = current === undefined ? undefined : await unpack(await decodeRecord(current))
     if ((previous?.rev ?? 0) !== s.rev) throw Error('Stale session. Reload and resume the latest version.')
     if (previous) checkAppend(previous, s)
     const updated = { ...s, rev: s.rev + 1 }
-    const [encoded, checkpoint] = await Promise.all([pack(updated), previous ? pack(previous) : undefined])
+    const encode = async (value: Session) => encodeRecord(await pack(value), account)
+    const [encoded, checkpoint] = await Promise.all([encode(updated), previous ? encode(previous) : undefined])
     const tx = d.transaction(['projects', 'recovery'], 'readwrite')
     const projects = tx.objectStore('projects')
     if (!same(await projects.get(s.id), current)) {
@@ -113,7 +116,7 @@ export async function save(raw: Session) {
 export async function recover(id: string) {
   const d = await db()
   try {
-    const previous = await unpack(await d.get('recovery', id))
+    const previous = await unpack(await decodeRecord(await d.get('recovery', id)))
     if (previous.id !== id) throw Error('Checkpoint identity mismatch.')
     return await save({
       ...previous,

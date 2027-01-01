@@ -43,6 +43,7 @@ function render(
     createElement(AcceptanceCriteriaPanel, {
       items: data,
       onApprove,
+      requirements: items.map((item, index) => ({ id: item.requirement, label: 'Named requirement ' + (index + 1) })),
     }),
   )
 }
@@ -77,13 +78,13 @@ describe('AcceptanceCriteriaPanel', () => {
   it('distinguishes all four origin statuses', () => {
     const html = render()
 
-    expect(html).toContain('Proposed')
-    expect(html).toContain('User-approved')
-    expect(html).toContain('Client-supplied')
-    expect(html).toContain('AI proposal')
+    expect(html).toContain('Suggested')
+    expect(html).toContain('Approval recorded')
+    expect(html).toContain('From the client')
+    expect(html).toContain('Suggested by AI')
   })
 
-  it('allows approval requests only for proposed criteria', () => {
+  it('allows recording client approval only for suggested checks', () => {
     const html = render()
 
     const buttons =
@@ -92,19 +93,19 @@ describe('AcceptanceCriteriaPanel', () => {
     expect(buttons).toHaveLength(1)
 
     expect(html).toContain(
-      'aria-label="Request approval for AC-R3"',
+      'aria-label="Record client approval for Named requirement 3 (AC-R3)"',
     )
 
     expect(html).not.toContain(
-      'aria-label="Request approval for AC-R1"',
+      'aria-label="Record client approval for Named requirement 1 (AC-R1)"',
     )
 
     expect(html).not.toContain(
-      'aria-label="Request approval for AC-R2"',
+      'aria-label="Record client approval for Named requirement 2 (AC-R2)"',
     )
 
     expect(html).not.toContain(
-      'aria-label="Request approval for AC-R4"',
+      'aria-label="Record client approval for Named requirement 4 (AC-R4)"',
     )
   })
 
@@ -116,32 +117,18 @@ describe('AcceptanceCriteriaPanel', () => {
     expect(onApprove).not.toHaveBeenCalled()
   })
 
-  it('renders correct summary counts', () => {
+  it('leads with requirement names and puts IDs under technical reference', () => {
     const html = render()
-
-    expect(html).toMatch(
-      /Total criteria<\/div><strong[^>]*>4<\/strong>/,
-    )
-
-    for (const label of [
-      'Proposed',
-      'User-approved',
-      'Client-supplied',
-      'AI proposals',
-    ]) {
-      expect(html).toMatch(
-        new RegExp(
-          `${label}</div><strong[^>]*>1</strong>`,
-        ),
-      )
-    }
+    expect(html).toContain('<h2>Named requirement 1</h2>')
+    expect(html).toContain('<summary>Technical reference</summary>')
+    expect(html).not.toContain('Total criteria')
   })
 
   it('renders a readable empty state', () => {
     const html = render([])
 
     expect(html).toContain(
-      'No acceptance criteria available',
+      'No completion checks yet',
     )
 
     expect(html).not.toContain('<button')
@@ -158,7 +145,7 @@ describe('AcceptanceCriteriaPanel', () => {
     const html = render(updated)
 
     expect(html).toContain(
-      'Recorded as user-approved.',
+      'Approval recorded',
     )
 
     expect(html).not.toContain('<button')
@@ -168,7 +155,7 @@ describe('AcceptanceCriteriaPanel', () => {
     const html = render()
 
     expect(html).toContain(
-      'Approval does not prove that an acceptance condition has passed.',
+      'Record test results separately in the project brief.',
     )
   })
 

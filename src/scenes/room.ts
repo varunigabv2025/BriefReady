@@ -1,5 +1,5 @@
 import * as T from 'three'
-import art from '../../assets/entry.png'
+import art from '../../assets/entry.webp'
 import { stations } from '../fixtures/case'
 
 // Camera-mapped mesh. Depth is measured from the entrance viewpoint.

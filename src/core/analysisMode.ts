@@ -4,8 +4,8 @@ export function analysisMode(mode: string) {
     return {
       label: 'Live AI analysis',
       detail: empty
-        ? 'Gemini returned no supported suggestions. Review the local findings.'
-        : 'Gemini checked suggestions against the source. Review any AI interpretation before confirming it.',
+        ? 'Gemini ran and returned no supported suggestions. The findings shown come from local rules.'
+        : 'Gemini checked source-backed suggestions alongside local extraction. Review any AI interpretation before confirming it.',
       live: true,
     }
   }

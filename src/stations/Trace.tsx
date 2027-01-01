@@ -11,17 +11,14 @@ import {
 } from 'lucide-react'
 import { evidence, docs, sources, original, num, project } from '../fixtures/case'
 import { Badge, Tabs, Modal, type Go } from '../ui/parts'
+import { ContactPreview } from '../ui/Settings'
 
 export function Intake({
   go,
-  mask,
-  privacy,
   reduce,
   select,
 }: {
   go: Go
-  mask: boolean
-  privacy: (v: boolean) => void
   reduce: boolean
   select: (i: number) => void
 }) {
@@ -122,10 +119,7 @@ export function Intake({
             </select>
           </label>
         </div>
-        <label className="check">
-          <input type="checkbox" checked={mask} onChange={(e) => privacy(e.target.checked)} />
-          Mask personal data (preview only)
-        </label>
+        <ContactPreview text={text} />
         <button className="primary" onClick={() => (reduce ? finish() : play(true))}>
           Start sample investigation <ArrowRight />
         </button>
@@ -179,7 +173,7 @@ export function Intake({
             </button>
           </div>
         )}
-        <p>Integrations, masking and file analysis are unavailable in this prototype.</p>
+        <p>The demo shows sample results. File analysis and integrations are unavailable here.</p>
       </section>
       {movie && (
         <Modal title="Sample reconstruction" close={finish}>

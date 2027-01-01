@@ -40,3 +40,7 @@ See [docs/verification.md](docs/verification.md) for exact commands, observed re
 ## Final brief refinement
 
 The ivory document and client PDF share a readable section hierarchy. The checklist reports proposed checks, recorded approvals and manually recorded passes separately. Requirement evidence groups matching quotations and keeps offsets and identifiers in technical details. Developer exports are available separately. The versioned developer specification supplements the original JSON download and HTTP contract. See [verification](docs/FINAL_BRIEF_VERIFICATION.md).
+
+## Production preparation (January 2027)
+
+Local Vercel/Render configuration, hardened origin routing, health/draining, secure OAuth cookie binding, persistent vault configuration and split hosted build are prepared. Production deployment, real HTTPS OAuth, live Gemini re-verification and cloud performance/limits remain pending. See docs/PRODUCTION_DEPLOYMENT.md and docs/PRODUCTION_VERIFICATION.md.

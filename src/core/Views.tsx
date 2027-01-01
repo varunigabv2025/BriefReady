@@ -214,19 +214,44 @@ export function Wall({
     </>
   )
 }
-export function Network({ v, inspect }: { v: V; inspect: (id: string) => void }) {
+export function Network({
+  v,
+  inspect,
+  ask,
+}: {
+  v: V
+  inspect: (id: string) => void
+  ask: (id: string) => void
+}) {
   const g = derive(v),
     [selected, pick] = useState(g.questions[0]?.id || 'release'),
-    [filter, set] = useState(0)
+    [filter, set] = useState(2)
   const node = g.nodes.find((n) => n.id === selected)!,
     links = g.edges.filter((e) => [e.from, e.to].includes(selected))
-  const blocked = g.readiness.deliverables.filter((d) => d.blockers.length).map((d) => d.id)
+  const labels = new Map(g.nodes.map((item) => [item.id, item.label]))
+  const blocked = g.readiness.deliverables.filter((item) => item.blockers.length)
+  const selectedQuestion = g.questions.find((item) => item.id === selected)
+  const selectedDeliverable = g.readiness.deliverables.find((item) => item.id === selected)
+  const category = (type: string) => ({
+    decision: 'Open decision',
+    deliverable: 'Deliverable',
+    criterion: 'Completion check',
+    constraint: 'Constraint',
+    feature: 'Requirement',
+    objective: 'Project goal',
+    client: 'Client responsibility',
+    developer: 'Developer responsibility',
+    context: 'Context',
+  })[type] ?? type
+  const questions = selectedQuestion
+    ? [selectedQuestion]
+    : g.questions.filter((item) => selectedDeliverable?.blockers.includes(item.id))
   const ids =
     filter === 1
       ? [
-          ...blocked,
+          ...blocked.map((item) => item.id),
           ...g.questions.map((q) => q.id),
-          ...g.questions.flatMap((q) => q.targets.map((t) => t.slice(1))),
+          ...g.questions.flatMap((q) => q.targets.filter((id) => id.startsWith('D')).map((id) => id.slice(1))),
         ]
       : filter === 2
         ? [selected, ...links.flatMap((e) => [e.from, e.to])]
@@ -245,17 +270,15 @@ export function Network({ v, inspect }: { v: V; inspect: (id: string) => void })
               : 1
       return {
         id: n.id,
-        position: { x: col * 258, y: counts[col]++ * 118 },
+        position: { x: col * 300, y: counts[col]++ * 144 },
         sourcePosition: Position.Right,
         targetPosition: Position.Left,
-        className: (selected === n.id ? 'chosen ' : '') + (blocked.includes(n.id) ? 'Blocked' : ''),
+        className: (selected === n.id ? 'chosen ' : '') + (blocked.some((item) => item.id === n.id) ? 'Blocked' : ''),
         data: {
           label: (
             <div className="nodeLabel">
-              <small>
-                {n.id} · {n.type}
-              </small>
-              <b>{n.label.slice(0, 28)}</b>
+              <small>{category(n.type)}</small>
+              <b title={n.label}>{n.label}</b>
             </div>
           ),
         },
@@ -263,13 +286,40 @@ export function Network({ v, inspect }: { v: V; inspect: (id: string) => void })
     })
   return (
     <>
+      <section className="dependencySummary" aria-label="Dependency summary">
+        <p><strong>{g.readiness.ready} of {g.readiness.total} deliverables</strong> have no recorded blockers.</p>
+        <p>Use the list to see what’s missing and which work it affects. Starting work requires separate approval.</p>
+        {g.questions.length > 0 && (
+          <details className="fold">
+            <summary>Questions that affect the work</summary>
+            <ul className="blockerList">
+              {g.questions.map((item) => (
+                <li key={item.id}>
+                  <button className="link" onClick={() => ask(item.id)}>{item.question}</button>
+                  <p>{item.targets.length
+                    ? 'Affects ' + item.targets.map((id) => labels.get(id)).filter(Boolean).join(', ') + '.'
+                    : 'Review this with the client before treating it as agreed scope.'}</p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
       <Tabs items={['All', 'Blocked paths', 'Connected']} index={filter} set={set} />
-      <div className="traceLayout">
+      <details className="fold graphKey">
+        <summary>How to read the map</summary>
+        <p>Dashed lines show inferred links. Solid lines show links stated in the request. Use the map controls to zoom or fit the view.</p>
+      </details>
+      <div className="traceLayout dependencyLayout">
         <div className="graph">
           <ReactFlow
             key={filter + (filter === 2 ? selected : '')}
-            minZoom={0.05}
+            minZoom={0.18}
+            maxZoom={1.8}
             fitView
+            fitViewOptions={{ padding: 0.18, maxZoom: 1.1 }}
+            zoomOnScroll={false}
+            nodesFocusable
             nodes={nodes}
             nodesDraggable={false}
             nodesConnectable={false}
@@ -280,7 +330,7 @@ export function Network({ v, inspect }: { v: V; inspect: (id: string) => void })
                 source: e.from,
                 target: e.to,
                 style: {
-                  stroke: links.includes(e) || filter === 1 ? '#ff9b67' : '#cbaf86',
+                  stroke: links.includes(e) || filter === 1 ? '#f0ce90' : '#a09587',
                   strokeWidth: 2,
                   strokeDasharray: e.inferred ? '6 4' : undefined,
                 },
@@ -292,25 +342,34 @@ export function Network({ v, inspect }: { v: V; inspect: (id: string) => void })
           </ReactFlow>
         </div>
         <section className="inspector" id="dependency-inspector" tabIndex={-1}>
-          <small>
-            {g.readiness.ready} / {g.readiness.total} specified • No work authorized
-          </small>
-          <p>Dashed links are inferred. Solid links reflect client wording.</p>
+          <label htmlFor="dependency-node">Inspect a dependency</label>
           <select
+            id="dependency-node"
             aria-label="Inspect node"
             value={selected}
             onChange={(e) => {
               pick(e.target.value)
-              set(0)
+              set(2)
             }}
           >
             {g.nodes.map((n) => (
               <option key={n.id} value={n.id}>
-                {n.id} · {n.label}
+                {category(n.type)} · {n.label}
               </option>
             ))}
           </select>
+          <span className="scopeStatus">{category(node.type)}</span>
           <h3>{node.label}</h3>
+          {questions.map((item) => (
+            <div key={item.id}>
+              {item.targets.length > 0 && (
+                <p>Affects {item.targets.map((id) => labels.get(id)).filter(Boolean).join(', ')}.</p>
+              )}
+              <button className="link" onClick={() => ask(item.id)}>
+                {selectedQuestion ? 'Answer this question' : item.question}
+              </button>
+            </div>
+          ))}
           {v.items.some((i) => i.id === selected) && (
             <button className="btn" onClick={() => inspect(selected)}>
               Trace source
@@ -325,7 +384,8 @@ export function Network({ v, inspect }: { v: V; inspect: (id: string) => void })
                 set(2)
               }}
             >
-              {e.from} → {e.to} · {e.type} · {e.inferred ? 'inferred' : 'stated'}
+              <span>{labels.get(e.from === selected ? e.to : e.from)}</span>
+              <small>{e.type} · {e.inferred ? 'Inferred link' : 'Stated by the client'}</small>
             </button>
           ))}
           {g.questions.length > 0 && (
@@ -336,7 +396,7 @@ export function Network({ v, inspect }: { v: V; inspect: (id: string) => void })
                 set(2)
               }}
             >
-              Highest impact decision
+              Show the highest-priority decision
             </button>
           )}
         </section>
@@ -346,7 +406,7 @@ export function Network({ v, inspect }: { v: V; inspect: (id: string) => void })
         <partner.DeliverablesChecklist items={g.readiness.deliverables} onCheck={id => {
           if (!g.readiness.deliverables.some(item => item.id === id)) return
           pick(id)
-          set(0)
+          set(2)
           requestAnimationFrame(() => {
             const inspector = document.getElementById('dependency-inspector')
             inspector?.focus({ preventScroll: true })

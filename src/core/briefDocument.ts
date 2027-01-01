@@ -1,3 +1,4 @@
+import { redactBriefData } from './privacy'
 import type { R, Session } from './contracts'
 import { brief, derive, head, revise } from './engine'
 import { checklistRecords, recordChecklist } from './handover'
@@ -178,7 +179,7 @@ export function briefDocument(session: Session, data = brief(session)) {
       ),
     },
   ]
-  return {
+  return redactBriefData({
     title: session.name,
     version: version.id,
     status,
@@ -189,7 +190,7 @@ export function briefDocument(session: Session, data = brief(session)) {
     sections: sections.filter((s) => s.rows.length),
     checklist,
     evidence,
-  }
+  })
 }
 
 export function approveBrief(session: Session) {
@@ -230,7 +231,7 @@ export function developerSpecification(
   document = briefDocument(session, data),
 ) {
   const version = head(session)
-  return {
+  return redactBriefData({
     formatVersion: 1,
     project: {
       title: session.name,
@@ -247,5 +248,5 @@ export function developerSpecification(
     readiness: data.readiness,
     changeProposals: session.proposals,
     versionHistory: session.versions.map((v) => ({ id: v.id, reason: v.reason })),
-  }
+  })
 }

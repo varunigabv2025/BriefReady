@@ -10,10 +10,11 @@ import {
   type Change,
   type Finding,
 } from './contracts'
-import { coverageSpans, extract, exact, hostile, literalSupport } from './evidence'
+import { assessSources, coverageSpans, extract, exact, hostile, literalSupport, NoProjectScope, scopeStatementKey } from './evidence'
 import { criteriaFor } from './acceptance'
 import { clearChecklist, codingPrompt, decodeEditorial } from './handover'
 import { askAbout } from './questions'
+import { redactBriefData, redactPrivate } from './privacy'
 import { suggestedTitle } from './language'
 export const head = (s: Session) => s.versions.at(-1)!
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
@@ -33,6 +34,7 @@ export function validateGraph(ids: string[], edges: Edge[]) {
   return problems
 }
 export function derive(v: V) {
+  const scope = new Set(assessSources(v.docs).scope.map(c => c.id + ':' + c.end))
   const availableSpans = new Map(coverageSpans(v.docs, v.items).map((c) => [c.id + ':' + c.end, c]))
   const matchesSpan = (r: R) => {
     const c = availableSpans.get(r.e.clause + ':' + r.e.end)
@@ -85,8 +87,11 @@ export function derive(v: V) {
   const decisions: { id: string; question: string; key: string; blocks: boolean; options: string[] }[] = []
   for (const r of items) {
     if (r.status === 'confirmed' && r.mode !== 'conditional') continue
+    if (r.key.startsWith('other:') && !scope.has(r.e.clause + ':' + r.e.end)) continue
+    if (r.status === 'review' && !/\b(?:except|unless|but|however|not sure|whether|unclear|undecided|if|might|which|who)\b|\?/.test(redactPrivate(r.e.quote).toLowerCase())) continue
     const decision = askAbout(r, budget)
-    const existing = decisions.find((d) => d.question === decision.question)
+    const existing = decisions.find(d => d.question === decision.question ||
+      (r.status === 'conflicting' && d.key === r.key))
     if (existing) {
       link(existing.id, r.id, 'requires clarification')
       continue
@@ -98,7 +103,7 @@ export function derive(v: V) {
     ['budget', 'What budget limit applies?'],
     ['date', 'What is the target delivery date?'],
   ])
-    if (!items.some((r) => r.key === key))
+    if (items.length && !items.some((r) => r.key === key))
       decisions.push({ id: 'Q' + key, key, question, blocks: true, options: [] })
   for (const d of decisions) {
     nodes.push({ id: d.id, label: d.question, type: 'decision' })
@@ -131,7 +136,14 @@ export function derive(v: V) {
     .filter((n) => n.type === 'deliverable')
     .map((n) => ({ ...n, blockers: questions.filter((q) => q.targets.includes(n.id)).map((q) => q.id) }))
   const coverage = [...availableSpans.values()].map((clause) => {
+    const eligible = scope.has(clause.id + ':' + clause.end)
     const match = items.filter((r) => r.e.clause === clause.id && matchesSpan(r))
+    if (!match.length && eligible) {
+      const duplicate = items.find(r => r.status === 'confirmed' && r.e.semantic === 'literal rule' &&
+        matchesSpan(r) && (r.e.quote === clause.quote || (redactPrivate(r.e.quote) === r.e.quote &&
+          redactPrivate(clause.quote) === clause.quote && scopeStatementKey(r.e.quote) === scopeStatementKey(clause.quote))))
+      if (duplicate) return { clause, requirements: [duplicate.id], result: 'duplicate scope · already linked' }
+    }
     return {
       clause,
       requirements: match.map((r) => r.id),
@@ -142,7 +154,7 @@ export function derive(v: V) {
               ? 'confirmed ' + r.mode + ' (' + r.e.semantic + ')'
               : 'unresolved ' + r.status,
           )
-          .join(', ') || 'unaccounted',
+          .join(', ') || (eligible ? 'unaccounted' : 'informational · outside project scope'),
     }
   })
   return {
@@ -194,12 +206,13 @@ export function guard(old: V, v: V, allowed: string[], versions: string[]): Find
 }
 export function create(docs: Doc[], name: string, ai?: unknown, mode = 'Local rules') {
   const items = extract(docs, 'V1', 0, ai)
+  if (!items.length) throw new NoProjectScope(assessSources(docs).intent)
   return validate({
     id: crypto.randomUUID(),
     schema: 1,
     rev: 0,
     name:
-      (/^(?:web|website|project|untitled(?: request)?)?$/i.test(name.trim()) ? suggestedTitle(items) : '') ||
+      (/^(?:web|website|project|untitled(?: request)?)?$/i.test(name.trim()) ? suggestedTitle(items.map(r => ({ ...r, e: { ...r.e, quote: redactPrivate(r.e.quote) } }))) : '') ||
       name.trim() ||
       'Untitled request',
     mode,
@@ -266,7 +279,11 @@ export function propose(
     docs,
     version,
     Math.max(...s.versions.flatMap((v) => v.items.map((r) => Number(r.id.slice(1))))),
+    undefined,
+    false,
+    true,
   )
+  if (!incoming.length) throw new NoProjectScope(assessSources(docs, true).intent)
   const items: Change['items'] = incoming.map((r) => {
     const matches = v.items.filter((t) => t.key === r.key)
     const explicit = incoming.length === 1 ? v.items.find((t) => t.id === target) : undefined
@@ -362,7 +379,9 @@ export function reviewEvidence(s: Session, id: string, mediaCompared = false) {
     ['conflicting', 'missing', 'unclear'].includes(r.status) ||
     hostile(r.e.quote) ||
     hostile(r.label) ||
-    !exact(r.e, v.docs)
+    !exact(r.e, v.docs) ||
+    (r.status !== 'confirmed' && !assessSources(v.docs, true).scope.some(c =>
+      c.id === r.e.clause && c.end === r.e.end))
   )
     throw Error('Resolve this evidence through a client clarification.')
   const transcript = v.docs.find((d) => d.id === r.e.doc)?.origin === 'transcript'
@@ -478,7 +497,7 @@ export function brief(s: Session) {
     'Criteria',
     'Traceability',
   ]
-  return VerifiedBrief.parse({
+  return VerifiedBrief.parse(redactBriefData({
     title:
       s.name +
       ' — ' +
@@ -501,5 +520,5 @@ export function brief(s: Session) {
     criteria: g.criteria,
     coverage: g.coverage,
     readiness: g.readiness,
-  })
+  }))
 }

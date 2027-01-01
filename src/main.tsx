@@ -1,32 +1,33 @@
-import { Live } from './core/Live'
+import { CalendarButton } from './ui/ProjectTools'
+import { icons as featureIcons } from './ui/parts'
+import { AccountButton } from './ui/AccountButton'
+import { currentAccount } from './core/account'
 import notices from '../ASSET-LICENCES.md?raw'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
   ArrowUpRight,
   ArrowLeft,
   Box,
+  Play,
   LayoutGrid,
   Settings2,
   ChevronDown,
   CircleHelp,
   Bell,
   Search,
-  Compass,
-  Volume2,
   ChevronRight,
   Map,
   Bookmark,
   Calendar,
-  Sun,
-  Moon,
   History,
-  Lock,
 } from 'lucide-react'
 import { num, stations, project, evidence } from './fixtures/case'
 import { Studio } from './scenes/Studio'
 import { Brand, icons, Modal, Tabs } from './ui/parts'
+import { Settings } from './ui/Settings'
+import { PreferencesProvider, usePreferences } from './ui/preferences'
 import { Start } from './stations/Start'
 import { CaseFile } from './scenes/CaseFile'
 import { steps } from './fixtures/navigation'
@@ -41,6 +42,12 @@ import './workspace.css'
 import './responsive.css'
 import './casebook.css'
 import './journey.css'
+import './core/project-ux.css'
+import './appearance.css'
+import './tour.css'
+const Live = lazy(() => import('./core/Live').then(m => ({ default: m.Live })))
+const GuidedTour = lazy(() => import('./ui/GuidedTour').then(m => ({ default: m.GuidedTour })))
+const SampleBrief = lazy(() => import('./core/SampleBrief'))
 
 const components = [Start, Evidence, Graph, Clarify, Archive, Forge, Guard, Handover, Lab]
 const readRoute = () => {
@@ -49,41 +56,19 @@ const readRoute = () => {
 }
 const tools = ['Search', 'History', 'Saved', 'Calendar', 'Settings', 'Help']
 function Demo() {
-  const [screen, setScreen] = useState(readRoute),
-    [modal, setModal] = useState(''),
-    [flat, setFlat] = useState(false),
-    [light, setLight] = useState(false)
-  const [small, size] = useState(innerWidth < 940),
-    [reduce, motion] = useState(matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const [mask, privacy] = useState(true),
-    [sound, setSound] = useState(false),
-    [query, search] = useState(''),
-    [filter, choose] = useState(0),
-    [trace, setTrace] = useState(4)
-  const [visited, visit] = useState<number[]>([]),
-    [saved, save] = useState<number[]>([1, 4, 7])
-  const audio = useRef<AudioContext | null>(null)
+  const { values: { flat, light, reduced: reduce }, set: setPreference, chime } = usePreferences()
+  const [screen, setScreen] = useState(readRoute)
+  const [modal, setModal] = useState('')
+  const [small, size] = useState(innerWidth < 940)
+  const [query, search] = useState('')
+  const [filter, choose] = useState(0)
+  const [trace, setTrace] = useState(4)
+  const [visited, visit] = useState<number[]>([])
+  const [saved, save] = useState<number[]>([1, 4, 7])
   const home = screen === -1,
     room = screen === -2,
     workspace = screen >= 0,
-    compact = small || flat
-  function chime(enable = sound) {
-    if (!enable || !window.AudioContext) return
-    const a = (audio.current ??= new AudioContext())
-    if (a.state === 'suspended') void a.resume()
-    ;[329.63, 493.88, 659.25].forEach((f, i) => {
-      const o = a.createOscillator(),
-        g = a.createGain(),
-        t = a.currentTime + i * 0.08
-      o.frequency.value = f
-      o.connect(g).connect(a.destination)
-      g.gain.setValueAtTime(0, t)
-      g.gain.linearRampToValueAtTime(0.032, t + 0.04)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3)
-      o.start(t)
-      o.stop(t + 1.31)
-    })
-  }
+    compact = flat
   const open = (s: string) => {
     setModal(s)
 
@@ -192,7 +177,7 @@ function Demo() {
       className={
         'app ' +
         (reduce ? 'reduce ' : '') +
-        ((workspace || (room && compact)) && light ? 'light ' : '') +
+        (light ? 'light ' : '') +
         (home ? 'landing' : room ? (compact ? 'directory' : 'room') : 'workspace')
       }
     >
@@ -205,74 +190,53 @@ function Demo() {
             <ChevronDown size={15} />
           </button>
         )}
-        <nav aria-label="Main">
-          {!home && (
+        <nav aria-label="Main" className={home ? '' : 'demoShortcuts'}>
+          {home ? (
             <>
-              <button className="icon" onClick={() => open('Search')} aria-label="Search">
-                <Search />
-              </button>
-              <button className="icon" onClick={() => open('Notifications')} aria-label="Notifications">
-                <Bell />
-              </button>
+              <button className="roomNav" onClick={() => go(-2)}><Box size={16} /> Explore 3D room</button>
+              <button className="featureButton" onClick={() => open('Explore features')}>Features</button>
+              <CalendarButton />
+              <AccountButton />
+              <button className="icon" onClick={() => open('Help')} aria-label="Help"><CircleHelp /></button>
+              <button className="icon settings" onClick={() => open('Settings')} aria-label="Settings"><Settings2 /></button>
             </>
-          )}
-          <button className="icon" onClick={() => open('Help')} aria-label="Help">
-            <CircleHelp />
-          </button>
-          <button className="icon settings" onClick={() => open('Settings')} aria-label="Settings">
-            <Settings2 />
-          </button>
-          {!home && (
-            <button className="demoMenu" onClick={() => open('Demo tools')}>
-              Demo tools <ChevronDown size={14} />
-            </button>
+          ) : (
+            <>
+              {[Search, History, Bookmark, Calendar, Settings2, CircleHelp].map((Icon, i) => (
+                <button key={tools[i]} onClick={() => open(tools[i])}>
+                  <Icon size={16} />{tools[i]}
+                </button>
+              ))}
+              <button onClick={() => open('Notifications')} aria-label="Notifications"><Bell size={17} /></button>
+            </>
           )}
         </nav>
       </header>
       {home && (
-        <main className="hero refinedHero">
-          <div className="heroText">
-            <div className="eyebrow">The Evidence Room</div>
-            <h1 tabIndex={-1}>
-              <span>Clarity before commitment.</span>
-              <em>Evidence before execution.</em>
-            </h1>
-            <p>
-              Turn unclear client requests into clear,
-              <br className="wide" /> evidence-backed project briefs.
-            </p>
-            <div className="actions">
-              <button className="primary" onClick={() => (location.hash = 'work')}>
-                Start a project brief <ArrowRight />
+        <main className="welcome">
+          <div className="welcomeCopy">
+            <div className="welcomeTag">The Evidence Room</div>
+            <h1 tabIndex={-1}>Client messages.<br/><em>Clear briefs.</em></h1>
+            <p>Turn unclear client requests into a plan. See what’s confirmed, ask what’s missing and trace every decision to its source.</p>
+            <div className="welcomeActions">
+              <button className="primary" onClick={() => location.hash='work'}>
+                Start a project brief <ArrowRight size={18} />
               </button>
-              <button
-                className="secondary"
-                onClick={() => {
-                  setFlat(false)
-                  setTrace(4)
-                  go(0)
-                }}
-              >
-                Try a guided demo <ArrowRight />
-              </button>
-              <button
-                className="secondary"
-                onClick={() => {
-                  setFlat(false)
-                  go(-2)
-                }}
-              >
-                <Box size={18} />
-                Explore 3D room
+              <button className="secondary" onClick={() => location.hash='tour'}>
+                <Play size={16} /> Try a guided demo
               </button>
             </div>
+            <span className="welcomeNote">{currentAccount() ? 'Encrypted in this browser' : 'No sign-in needed'} · Demo runs in under 30 seconds</span>
           </div>
-          <footer>
-            <span>
-              <Box size={18} />
-              No account needed · Saved in this browser
-            </span>
-          </footer>
+          <div className="welcomeLinks">
+            {['Read the request','Trace the evidence','Ask the client','Export the brief'].map((label,i) => {
+              const id = [0,1,3,7][i]
+              const Icon = featureIcons[id]
+              return <button key={label} onClick={() => { setTrace(4); go(id) }}>
+                <Icon size={19} />{label}<ArrowUpRight size={15}/>
+              </button>
+            })}
+          </div>
         </main>
       )}
       {room && !compact && (
@@ -313,7 +277,7 @@ function Demo() {
                 Guided demo <ArrowRight size={16} />
               </button>
             </span>
-            <button onClick={() => setFlat(true)}>
+            <button onClick={() => setPreference('flat', true)}>
               <LayoutGrid size={16} />
               2D workspace
             </button>
@@ -327,7 +291,7 @@ function Demo() {
           <div className="row between">
             <p>Start with the request, or jump to any step.</p>
             {!small && (
-              <button className="btn" onClick={() => setFlat(false)}>
+              <button className="btn" onClick={() => setPreference('flat', false)}>
                 <Box />
                 3D room
               </button>
@@ -400,8 +364,6 @@ function Demo() {
               {(screen < 3 || screen === 8) && (
                 <Component
                   go={go}
-                  mask={mask}
-                  privacy={privacy}
                   trace={trace}
                   select={setTrace}
                   reduce={reduce}
@@ -416,8 +378,6 @@ function Demo() {
                 <div hidden={screen !== n} key={n} className="stepBody">
                   <View
                     go={go}
-                    mask={mask}
-                    privacy={privacy}
                     trace={trace}
                     select={setTrace}
                     reduce={reduce}
@@ -456,7 +416,8 @@ function Demo() {
           </nav>
         </main>
       )}
-      {modal && (
+      {modal === 'Settings' && <Settings close={() => open('')} licences={() => open('Asset licences')} />}
+      {modal && modal !== 'Settings' && (
         <Modal title={modal} close={() => open('')}>
           {modal === 'Station map' && stationList(all)}
           {modal === '3D case file' && (
@@ -477,27 +438,24 @@ function Demo() {
               </button>
             </>
           )}
-          {modal === 'Demo tools' && (
+          {modal === 'Explore features' && (
             <>
-              <p>
-                Draft answers, review choices and brief edits stay available while you move between steps.
-                Leaving the workspace resets these drafts. Refresh to reset the full demo.
-              </p>
-              <div className="menu">
-                {[Search, History, Bookmark, Calendar, Settings2, CircleHelp].map((Icon, i) => (
-                  <button key={i} onClick={() => open(tools[i])}>
-                    <Icon />
-                    {tools[i]}
+              <p>Open any part of the restaurant demo.</p>
+              <div className="featureGrid">
+                {['Compare messages', 'Trace a requirement', 'Find blockers', 'Ask the client', 'Review changes', 'Set completion checks', 'Verify the scope', 'Export the brief', 'Test accuracy'].map((name, i) => {
+                  const Icon = featureIcons[i]
+                  return <button key={name} onClick={() => { open(''); go(i) }}>
+                    <Icon size={20} />{name}
                   </button>
-                ))}
+                })}
               </div>
             </>
           )}
           {modal === 'Help' && (
             <>
               <p>
-                Choose New investigation on the home page to paste a real request, check requirements, answer
-                questions and export your brief. The guided demo uses a fictional restaurant. Its station
+                Choose Start a project brief on the home page to paste a real request, check requirements, answer
+                questions and export your brief. The guided demo uses a fictional restaurant. Leaving the demo resets draft edits. Its station
                 shortcuts are listed below.
               </p>
               <p>
@@ -568,49 +526,6 @@ function Demo() {
               </button>
             </>
           )}
-          {modal === 'Settings' && (
-            <>
-              {[
-                [light, setLight, 'Light reading mode'],
-                [reduce, motion, 'Reduced motion'],
-                [flat, setFlat, '2D workspace'],
-                [mask, privacy, 'Mask personal details (preview)'],
-                [sound, setSound, 'Navigation sounds'],
-              ].map(([a, b, c], i) => (
-                <label className="switch" key={i}>
-                  {i === 0 ? (
-                    light ? (
-                      <Sun />
-                    ) : (
-                      <Moon />
-                    )
-                  ) : i === 3 ? (
-                    <Lock />
-                  ) : i === 4 ? (
-                    <Volume2 />
-                  ) : (
-                    <Compass />
-                  )}
-                  {String(c)}
-                  <input
-                    type="checkbox"
-                    checked={!!a}
-                    onChange={() => {
-                      ;(b as (v: boolean) => void)(!a)
-                      if (i === 4) chime(!a)
-                    }}
-                  />
-                </label>
-              ))}
-              <p>
-                Demo only. No files or text leave this page. Masking is illustrative and does not redact real
-                data.
-              </p>
-              <button className="link" onClick={() => open('Asset licences')}>
-                Asset licences
-              </button>
-            </>
-          )}
           {modal === 'Asset licences' && <pre>{notices}</pre>}
           {modal === 'Search' && (
             <>
@@ -652,14 +567,18 @@ function Demo() {
   )
 }
 function App() {
-  const [real, setReal] = useState(location.hash === '#work')
+  const [route, setRoute] = useState(location.hash)
   useEffect(() => {
     function update() {
-      setReal(location.hash === '#work')
+      setRoute(location.hash)
     }
     addEventListener('hashchange', update)
     return () => removeEventListener('hashchange', update)
   }, [])
-  return real ? <Live exit={() => (location.hash = 'home')} /> : <Demo />
+  if (route === '#tour') return <GuidedTour />
+  if (route === '#sample-brief') return <SampleBrief />
+  return route === '#work' ? <Live exit={() => (location.hash = 'home')} /> : <Demo />
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <PreferencesProvider><Suspense fallback={<main role="status" className="welcome">Opening BriefReady…</main>}><App /></Suspense></PreferencesProvider>,
+)

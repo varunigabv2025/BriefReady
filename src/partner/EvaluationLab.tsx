@@ -1,9 +1,7 @@
 
 import type { Partners } from '../core/adapters'
 
-type LabProps = Parameters<
-  NonNullable<Partners['EvaluationLab']>
->[0]
+type LabProps = Parameters<Partners['EvaluationLab']>[0] & { embedded?: boolean }
 
 type MetricDefinition = {
   label: string
@@ -94,7 +92,7 @@ function formatPercentage(value: number): string {
   return `${Number((value * 100).toFixed(2))}%`
 }
 
-export const EvaluationLab = ({ results }: LabProps) => {
+export const EvaluationLab = ({ results, embedded = false }: LabProps) => {
   const entries =
     results === null ? [] : Object.entries(results)
 
@@ -117,8 +115,7 @@ export const EvaluationLab = ({ results }: LabProps) => {
         color: 'var(--text)',
       }}
     >
-      {/* Component heading */}
-      <div
+      {!embedded && <div
         style={{
           position: 'static',
           display: 'flex',
@@ -174,7 +171,7 @@ export const EvaluationLab = ({ results }: LabProps) => {
         >
           Review supplied evaluation metrics.
         </p>
-      </div>
+      </div>}
 
       {/* Missing evaluation results */}
       {results === null ? (

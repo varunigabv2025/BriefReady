@@ -45,11 +45,10 @@ export function QuestionDesk({
   const detected = detectIndustry(version, projectName)
   const selectedIndustry = industry === 'auto' ? detected : industry
   const contextual = active && contextualQuestion(active, version, selectedIndustry)
-  const tag = active?.targets.some((id) => id !== 'release')
-    ? 'Blocks a deliverable'
-    : active?.targets.length
-      ? 'Important clarification'
-      : 'Optional review'
+  const affected = graph.readiness.deliverables.filter(
+    (item) => item.id !== 'release' && active?.targets.includes(item.id),
+  )
+  const tag = affected.length ? 'Blocks a deliverable' : active?.targets.length ? 'Important' : 'For review'
   function select(index: number) {
     choose(questions[index]?.id.slice(1) ?? 'bulk')
   }
@@ -95,7 +94,11 @@ export function QuestionDesk({
               Decision {index + 1} of {questions.length} · {tag}
             </small>
             <h2>{active.question}</h2>
-            <p>{active.why}</p>
+            <p>{affected.length
+              ? 'Your answer helps define: ' + affected.map((item) => item.label).join(', ') + '.'
+              : active.targets.length
+                ? 'This answer is needed to complete the project handover.'
+                : 'Check whether this changes what the client expects you to deliver.'}</p>
             {contextual && (
               <details className="fold">
                 <summary>Industry wording suggestion</summary>
@@ -105,7 +108,7 @@ export function QuestionDesk({
             )}
             {cited && (
               <details className="fold">
-                <summary>Source evidence · {cited.id}</summary>
+                <summary>Source evidence</summary>
                 <blockquote>{cited.e.quote}</blockquote>
                 <button className="link" onClick={() => inspect(cited.id)}>
                   Open evidence wall

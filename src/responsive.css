@@ -322,7 +322,6 @@
   .guest span,
   .guest svg:last-child,
   nav i,
-  .settings,
   .sound {
     display: none;
   }

@@ -1,0 +1,74 @@
+services:
+  - type: web
+    name: briefready-api
+    runtime: node
+    plan: starter
+    numInstances: 1
+    autoDeployTrigger: off
+    buildCommand: npm ci --include=dev && npm run check
+    startCommand: npm run start:production
+    healthCheckPath: /healthz
+    maxShutdownDelaySeconds: 45
+    disk:
+      name: briefready-google-vault
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GOOGLE_VAULT_DIR
+        value: /var/data/briefready-google
+      - key: AI_USAGE_DIR
+        value: /var/data/briefready-ai
+      - key: AI_ENABLED
+        value: "true"
+      - key: AI_AUTH_PER_MINUTE
+        value: "10"
+      - key: AI_AUTH_PER_HOUR
+        value: "60"
+      - key: AI_AUTH_DAILY_BUDGET
+        value: "120"
+      - key: AI_GUEST_PER_MINUTE
+        value: "2"
+      - key: AI_GUEST_PER_HOUR
+        value: "10"
+      - key: AI_GUEST_DAILY_BUDGET
+        value: "20"
+      - key: AI_GUEST_IP_PER_HOUR
+        value: "1200"
+      - key: AI_MAX_CONCURRENT
+        value: "4"
+      - key: MAX_REQUEST_BODY_BYTES
+        value: "7000000"
+      - key: GEMINI_MAX_INPUT_BYTES
+        value: "5000000"
+      - key: GEMINI_MAX_OUTPUT_TOKENS
+        value: "8192"
+      - key: GEMINI_TIMEOUT_MS
+        value: "28000"
+      - key: AI_AUTH_SESSION_TTL_SECONDS
+        value: "86400"
+      - key: AI_GUEST_COOKIE_TTL_SECONDS
+        value: "2592000"
+      - key: HTTP_REQUESTS_PER_MINUTE
+        value: "60"
+      - key: HTTP_MAX_CONCURRENT
+        value: "8"
+      - key: BRIEFREADY_FRONTEND_ORIGIN
+        sync: false
+      - key: BRIEFREADY_BACKEND_ORIGIN
+        sync: false
+      - key: BRIEFREADY_PROXY_SECRET
+        sync: false
+      - key: GOOGLE_OAUTH_REDIRECT_URI
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

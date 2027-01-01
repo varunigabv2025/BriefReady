@@ -67,3 +67,5 @@ heldout.*
 *.held-out.json
 *.held-out.jsonl
 evaluation-runs/
+dist-hosted/
+.vercel/

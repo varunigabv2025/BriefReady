@@ -1,0 +1,69 @@
+.extraction {
+  --thread:var(--brass);
+  background:radial-gradient(var(--line) .8px,transparent 1px) 0 0/16px 16px,var(--well);
+  padding:14px 20px 20px;
+  margin:16px 0 22px;
+  border-radius:16px;
+  border:1px solid var(--line);
+}
+.extraction:is([data-kind=required]),.extraction [data-kind=required] {--thread:#8ed9c3}
+.extraction:is([data-kind=excluded]),.extraction [data-kind=excluded] {--thread:#ffa89a}
+.extraction:is([data-kind=optional]),.extraction [data-kind=optional] {--thread:#b8caff}
+.light .extraction:is([data-kind=required]),.light .extraction [data-kind=required] {--thread:#14644f}
+.light .extraction:is([data-kind=excluded]),.light .extraction [data-kind=excluded] {--thread:#963b2a}
+.light .extraction:is([data-kind=optional]),.light .extraction [data-kind=optional] {--thread:#394d8c}
+.extractHeading,.extractControls,.extraction button {
+  display:flex;align-items:center;gap:7px;font-size:14px;
+}
+.extractHeading {justify-content:space-between;margin-bottom:8px;min-height:42px}
+.extractHeading strong {font-size:18px}
+.extractHeading button,.traceQuote {color:var(--brass)}
+.extractScene {display:grid;grid-template-columns:46% 14% 40%;align-items:center}
+.extractSource {
+  min-width:0;padding:14px 18px 5px;border:1px solid var(--thread);
+  background:var(--panel);border-radius:12px;position:relative;
+}
+.extractSource small {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+.extractSource blockquote {
+  margin:10px 0 4px;height:6em;overflow:auto;font:16px/1.48 var(--body, sans-serif);
+  color:var(--sub);white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.extractSource blockquote span {
+  color:var(--text);background:linear-gradient(color-mix(in srgb,var(--thread) 25%,transparent) 0 100%) left center /100% 100% no-repeat;
+  box-decoration-break:clone;-webkit-box-decoration-break:clone;
+}
+.extractControls {font-size:12px;gap:4px}
+.extractControls button {justify-content:center;min-width:34px}
+.extractControls .traceQuote {margin-right:auto}
+.threadsMap {height:100%;width:100%;overflow:visible}
+.threadsMap path {fill:none;stroke:var(--line);stroke-width:.6}
+.threadsMap path.tracing {stroke:var(--thread);stroke-width:.9;filter:drop-shadow(0 0 4px var(--thread))}
+.extractResults {display:grid;grid-template-rows:repeat(var(--group-count),1fr)}
+.extractResults button {
+  text-align:left;justify-content:space-between;min-width:0;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:9px 14px;margin:4px 0;
+}
+.extractResults button:is(:hover,[aria-pressed=true]) {border-color:var(--thread)}
+.extractResults button > span {min-width:0}
+.extractResults button span span {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:13px}
+.extractResults b,.extractResults strong {color:var(--thread)}
+.extractResults strong {font-size:20px}
+@keyframes drawThread {from {stroke-dashoffset:1} to {stroke-dashoffset:0}}
+@keyframes sweepQuote {from {background-size:0% 100%}}
+@keyframes pinFinding {from {transform:translateX(-9px);opacity:.65}}
+@media(prefers-reduced-motion:no-preference) {
+  .app:not(.reduce) .threadsMap .tracing {stroke-dasharray:1;animation:drawThread .42s .35s both}
+  .app:not(.reduce) .extractSource blockquote span {animation:sweepQuote .45s both}
+  .app:not(.reduce) .extractResults [aria-pressed=true] {animation:pinFinding .32s .7s both}
+}
+@media(max-width:740px) {
+  .extraction {padding:10px}
+  .extractHeading strong {font-size:15px}
+  .extractScene {grid-template-columns:100%;gap:10px}
+  .extractSource {padding:12px 10px 4px}
+  .threadsMap {display:none}
+  .extractControls button {font-size:12px}
+  .extractControls {flex-wrap:wrap}
+  .extractResults button {padding:7px 10px}
+}

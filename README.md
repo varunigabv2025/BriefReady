@@ -15,6 +15,19 @@ Pasted-text analysis, project review and exports work without credentials. To tr
 
 Optional Gemini analysis and media ingestion run on the server. Copy .env.example to a new local .env, add your own GEMINI_API_KEY and leave the default GEMINI_MODEL at gemini-3.5-flash-lite unless you have tested another model. Restart the server and opt in during intake. Text masking is best effort and media is submitted to the provider unmasked. See [Gemini setup](docs/gemini.md) and [data handling](docs/security.md).
 
+## Google sign-in and email import
+
+The single HTML file supports local .eml import and browser accounts. Google connections require the Node server (local or hosted). No Google credentials are bundled.
+
+1. In [Google Cloud](https://console.cloud.google.com/), enable the Gmail API for your project. Configure Google Auth Platform branding and audience. While testing, add your Google account as a test user. Add the openid, email and https://www.googleapis.com/auth/gmail.readonly scopes under Data Access.
+2. Create an OAuth client of type Web application. Register the exact authorized redirect URI `http://127.0.0.1:5173/google/callback`.
+3. Copy .env.example to .env if needed. Fill GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env on your computer. Never share this file or put the secret in frontend code.
+4. Run `npm ci` and `npm run dev` from this folder with Node 24. Open http://127.0.0.1:5173/ and allow the Google popup. Restart after changing .env.
+5. Choose Sign in → Sign in with Google. This requests identity only. For Gmail, open Start a project brief → Import email → Connect Gmail. Grant read-only access and select messages up to 5 MB. The permission covers the mailbox. The app queries subject metadata and fetches only selected messages. The connection remains available for more searches and imports; disconnect when finished. The server discards access on disconnect, when the request composer is left, or at the earlier of five minutes and Google's access-token expiry. You can revoke consent in your Google account.
+6. Projects stay in this browser. Google sign-in does not sync projects. The local server keeps per-account keys in private/google. Keep that directory safe and private. Losing it can make those projects unreadable. Export backups before moving machines or clearing browser data.
+
+Calendar shows recorded deadlines and downloads a calendar event for your chosen date. Import that .ics file into your calendar app. No Google Calendar permission is used.
+
 ## Project features
 
 - **Request and Review** — Import or paste a message, trace requirements to source quotes, and separate confirmed scope, exclusions, conditions and open decisions. Processing labels distinguish live analysis, limited local analysis and the fictional demo.
@@ -30,7 +43,7 @@ Optional Gemini analysis and media ingestion run on the server. Copy .env.exampl
 | Shared intelligence | src/core/engine.ts and its supporting modules derive EvidenceLock, ScopeGraph, SmartClarify, ClarifyLoop, ScopeGuard, AcceptanceForge and the Verified Handover Pack. |
 | Contracts and partner adapters | src/core/contracts.ts defines schemas and src/core/adapters.ts defines partner inputs and callbacks. |
 | Local projects and handover | src/core/storage.ts persists and recovers versioned projects in IndexedDB. src/core/briefDocument.ts and src/core/Pack.tsx build and display the final brief. |
-| Services | server/index.ts serves the standalone bundle and the loopback API. server/ingest.ts parses inputs and server/provider.ts handles optional Gemini calls. |
+| Services | server/index.ts serves the standalone bundle in local mode and the protected API in production. server/ingest.ts parses inputs and server/provider.ts handles optional Gemini calls. |
 
 See [architecture details](docs/architecture.md), [HTTP contracts](docs/api-contracts.md), [core integration](docs/integration-guide.md) and [feature status](FEATURE_STATUS.md).
 
@@ -57,3 +70,12 @@ See the [GitHub baseline report](docs/GITHUB_BASELINE_VERIFICATION.md), [final b
 ## Working together
 
 Use main as the stable baseline. Clone the shared repository once the maintainer provides its URL, branch from main, test on your machine, then publish your branch and request review through a pull request. See [the contribution guide](CONTRIBUTING.md) for Dharsitha’s branch, attribution and review steps, and [the integration boundaries](docs/teammate-integration.md) for module contracts.
+
+
+## Production preparation (not deployed)
+
+The hosted frontend uses the split Vite build (`npm run build:hosted`, output `dist-hosted`); `npm run build` remains the standalone build. Vercel serves the hashed assets and rewrites only API and OAuth callback requests to Render, attaching a server-side origin secret. Render runs `npm run start:production` with a persistent Google key vault. The browser calls same-origin relative URLs in both modes.
+
+See [deployment and OAuth guide](docs/PRODUCTION_DEPLOYMENT.md) for exact environment variables, paid disk and single-instance requirements, deployment steps, security gates, verification and rollback. The [production verification report](docs/PRODUCTION_VERIFICATION.md) records measured results and limitations. No credentials belong in the frontend or this repository.
+
+Local production-specific checks: `npm run test:production`. To preview the hosted build locally, run the regular build as well as the hosted build, then start the API on port 5174 with `BRIEFREADY_FRONTEND_ORIGIN=http://127.0.0.1:5173`, then run `node scripts/hosted-preview.mjs` from a separate terminal. This is a local HTTP approximation, not a Vercel/Render or live OAuth test.

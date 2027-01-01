@@ -1,17 +1,30 @@
+import { assessSources, NoProjectScope } from '../src/core/evidence'
+import { callback, google } from './google'
 import { createServer } from 'node:http'
+import { loadConfig, prepareVault, trustedProxy } from './config'
 import { readFileSync } from 'node:fs'
+import { AbuseProtection, AIInputLimitError, AIStoreError, AIUnavailableError, QuotaExceededError } from './abuse'
 import { z } from 'zod'
 import { create, propose, brief, validate, derive, head } from '../src/core/engine'
 import { input, ClientReply } from '../src/core/contracts'
-import { suggest, modelName, GeminiFailure, providerIssue } from './provider'
+import { suggest, transcribe, modelName, GeminiFailure, providerIssue } from './provider'
 import { ingest } from './ingest'
-const html = readFileSync('dist/index.html')
+const config = loadConfig()
+prepareVault(config)
+const abuse = new AbuseProtection(config)
+process.once('exit', () => {
+  try { abuse.close() } catch { console.error(JSON.stringify({ event: 'ai_usage_lock_cleanup_failed' })) }
+})
+const html = config.production ? undefined : readFileSync('dist/index.html')
+let draining = false
+let active = 0
+const maxActive = config.ai.httpMaxConcurrent
 const seen = new Set<string>()
 let count = 0
 setInterval(() => {
   count = 0
 }, 60000).unref()
-createServer({ requestTimeout: 35000, headersTimeout: 10000, maxHeaderSize: 8192 }, async (req, res) => {
+const server = createServer({ requestTimeout: 35000, headersTimeout: 10000, maxHeaderSize: 8192 }, async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Referrer-Policy', 'no-referrer')
@@ -19,14 +32,27 @@ createServer({ requestTimeout: 35000, headersTimeout: 10000, maxHeaderSize: 8192
     'Content-Security-Policy',
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
   )
-  const send = (value: unknown, status = 200) => {
+  const send = (value: unknown, status = 200, headers: Record<string, string> = {}) => {
     if (res.destroyed || res.writableEnded) return
-    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers })
     res.end(JSON.stringify(value))
   }
   const url = req.url
-  if (req.headers.host !== '127.0.0.1:5173') return send({}, 403)
-  if (req.method === 'GET' && url?.split('?', 1)[0] === '/') {
+  if (config.production) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000')
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  }
+  if (req.method === 'GET' && url === '/healthz') return send({ status: draining ? 'draining' : 'ok' }, draining ? 503 : 200)
+  if (draining) return send({ error: 'Service restarting. Try again.' }, 503)
+  if (!trustedProxy(config, req.headers['x-briefready-proxy'])) return send({}, 403)
+  if (!config.production && req.headers.host !== new URL(config.backend).host) return send({}, 403)
+  if (req.method === 'GET' && url?.split('?', 1)[0] === '/google/callback') {
+    if (++count > config.ai.httpPerMinute) return send({ error: 'Try again shortly.' }, 429, { 'Retry-After': '60' })
+    if (active >= maxActive) return send({ error: 'Try again shortly.' }, 429, { 'Retry-After': '1' })
+    active++
+    try { return await callback(req, res, config, abuse) } finally { active-- }
+  }
+  if (html && req.method === 'GET' && url?.split('?', 1)[0] === '/') {
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'X-Frame-Options': 'DENY',
@@ -36,64 +62,117 @@ createServer({ requestTimeout: 35000, headersTimeout: 10000, maxHeaderSize: 8192
   }
   if (
     req.method !== 'POST' ||
-    req.headers.origin !== 'http://127.0.0.1:5173' ||
+    req.headers.origin !== config.frontend ||
     req.headers['content-type'] !== 'application/json'
   )
     return send({}, 403)
   if (
     !url ||
-    !['/api/analyze', '/api/ingest', '/api/clarify', '/api/acceptance', '/api/export'].includes(url)
+    !['/api/google', '/api/analyze', '/api/ingest', '/api/clarify', '/api/acceptance', '/api/export'].includes(url)
   )
     return send({}, 404)
-  if (++count > 60) return send({ error: 'Try again in a minute.' }, 429)
+  if (++count > config.ai.httpPerMinute) return send({ error: 'Try again in a minute.' }, 429, { 'Retry-After': '60' })
+  if (active >= maxActive) return send({ error: 'Try again shortly.' }, 429, { 'Retry-After': '1' })
+  active++
   const controller = new AbortController()
+  const deadline = setTimeout(() => {
+    controller.abort()
+    send({ error: 'Request timed out. Try again.' }, 504)
+    req.destroy()
+  }, 35000)
   res.once('close', () => controller.abort())
   let token = ''
   try {
+    if (Number(req.headers['content-length']) > config.ai.maxBodyBytes) {
+      req.resume()
+      return send({}, 413)
+    }
     const chunks: Buffer[] = []
     let size = 0
-    for await (const chunk of req) {
+    for await (const chunk of req.iterator({ destroyOnReturn: false })) {
       size += chunk.length
-      if (size > 7000000) return send({}, 413)
+      if (size > config.ai.maxBodyBytes) { req.resume(); return send({}, 413) }
       chunks.push(chunk)
     }
     const body = JSON.parse(Buffer.concat(chunks).toString())
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return send({}, 400)
+    if (url === '/api/google') return await google(body, req, res, send, config, abuse)
     const key = z.string().uuid().parse(body.token)
     if (seen.has(key)) return send({}, 409)
     seen.add(key)
     token = key
-    if (url === '/api/ingest')
+    if (url === '/api/ingest') {
+      const name = z.string().min(1).max(180).parse(body.name)
+      const bytes = Buffer.from(
+        z
+          .string()
+          .max(Math.ceil(config.ai.maxBodyBytes / 3) * 4)
+          .regex(/^[A-Za-z0-9+/]+={0,2}$/)
+          .refine((value) => value.length % 4 === 0)
+          .parse(body.data),
+        'base64',
+      )
       return send(
         await ingest(
-          z.string().min(1).max(180).parse(body.name),
-          Buffer.from(
-            z
-              .string()
-              .max(6_666_668)
-              .regex(/^[A-Za-z0-9+/]+={0,2}$/)
-              .refine((s) => s.length % 4 === 0)
-              .parse(body.data),
-            'base64',
-          ),
+          name,
+          bytes,
           body.consent === true,
           controller.signal,
+          async (media, signal) => {
+            if (!config.ai.enabled) throw new AIUnavailableError()
+            if (bytes.length > config.ai.maxInputBytes) throw new AIInputLimitError()
+            const identity = abuse.resolveIdentity(req, res)
+            const reservation = abuse.reserve(identity)
+            let succeeded = false
+            try {
+              const result = await transcribe(media, signal, {
+                timeoutMs: config.ai.timeoutMs,
+                maxOutputTokens: config.ai.maxOutputTokens,
+                onAttempt: (ok) => abuse.providerAttempt(reservation, ok),
+              })
+              succeeded = true
+              return result
+            } finally {
+              abuse.finish(reservation, succeeded)
+            }
+          },
         ),
       )
+    }
     if (url === '/api/analyze') {
       const docs = input.parse(body.docs)
+      const assessment = assessSources(docs)
+      if (!assessment.scope.length) throw new NoProjectScope(assessment.intent)
       let fallback = 'Local rules'
-      const ai =
-        body.consent === true
-          ? await suggest(docs, controller.signal).catch((err: unknown) => {
-              fallback =
-                (err instanceof GeminiFailure && err.code === 'configuration'
-                  ? 'Gemini configuration unavailable'
-                  : err instanceof GeminiFailure && err.code === 'response'
-                    ? 'Gemini response could not be validated'
-                    : 'Gemini request unavailable') + ' • local rules'
-              return undefined
+      let ai: Awaited<ReturnType<typeof suggest>> | undefined
+      if (body.consent === true) {
+        if (!config.ai.enabled) throw new AIUnavailableError()
+        if (Buffer.byteLength(JSON.stringify(docs), 'utf8') > config.ai.maxInputBytes)
+          throw new AIInputLimitError()
+        const identity = abuse.resolveIdentity(req, res)
+        const reservation = abuse.reserve(identity)
+        let succeeded = false
+        try {
+          try {
+            ai = await suggest(docs, controller.signal, {
+              timeoutMs: config.ai.timeoutMs,
+              maxOutputTokens: config.ai.maxOutputTokens,
+              onAttempt: (ok) => abuse.providerAttempt(reservation, ok),
             })
-          : undefined
+            succeeded = true
+          } catch (err) {
+            if (err instanceof AIStoreError) throw err
+            fallback =
+              (err instanceof GeminiFailure && err.code === 'configuration'
+                ? 'Gemini configuration unavailable'
+                : err instanceof GeminiFailure && err.code === 'response'
+                  ? 'Gemini response could not be validated'
+                  : 'Gemini request unavailable') + ' • local rules'
+          }
+        } finally {
+          abuse.finish(reservation, succeeded)
+        }
+      }
       return send(
         create(
           docs,
@@ -118,6 +197,15 @@ createServer({ requestTimeout: 35000, headersTimeout: 10000, maxHeaderSize: 8192
     if (url === '/api/export') return send(brief(s))
     send({}, 404)
   } catch (err) {
+    if (err instanceof QuotaExceededError)
+      return send({ error: 'AI request limit reached. Try again later.' }, 429, { 'Retry-After': String(err.retryAfter) })
+    if (err instanceof AIUnavailableError)
+      return send({ error: 'AI processing is temporarily disabled.' }, 503)
+    if (err instanceof AIInputLimitError)
+      return send({ error: 'AI input exceeds the configured size limit.' }, 413)
+    if (err instanceof AIStoreError)
+      return send({ error: 'AI usage controls are unavailable. Try again later.' }, 503)
+    if (err instanceof NoProjectScope) return send({ code: err.name, error: err.message }, 422)
     if (err instanceof GeminiFailure && url === '/api/ingest')
       return send(
         { error: err.code === 'http' ? 'Gemini request unavailable' : providerIssue(err) },
@@ -133,6 +221,18 @@ createServer({ requestTimeout: 35000, headersTimeout: 10000, maxHeaderSize: 8192
       400,
     )
   } finally {
+    clearTimeout(deadline)
+    active--
     if (token) setTimeout(() => seen.delete(token), 30000).unref()
   }
-}).listen(5173, '127.0.0.1', () => console.log('http://127.0.0.1:5173'))
+})
+server.listen(config.port, config.host, () => console.log('BriefReady listening on port ' + config.port))
+function shutdown() {
+  if (draining) return
+  draining = true
+  server.close(() => process.exit(0))
+  server.closeIdleConnections()
+  setTimeout(() => { server.closeAllConnections(); process.exit(1) }, 40000).unref()
+}
+process.once('SIGTERM', shutdown)
+process.once('SIGINT', shutdown)

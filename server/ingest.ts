@@ -1,9 +1,7 @@
-import { unzipSync } from 'fflate'
-import { XMLParser, XMLValidator } from 'fast-xml-parser'
 import { createHash } from 'node:crypto'
-import PostalMime from 'postal-mime'
-import { transcribe } from './provider'
+import { transcribe, type Media } from './provider'
 import { input, type Doc } from '../src/core/contracts'
+import { documentFormat, importLimit, parseDocument } from '../src/core/documentImport'
 function hasMp3Header(bytes: Buffer, hex: string) {
   return (
     hex.startsWith('494433') ||
@@ -14,64 +12,24 @@ function hasMp3Header(bytes: Buffer, hex: string) {
       (bytes[2] & 0xf0) !== 0xf0)
   )
 }
-export async function ingest(name: string, b: Buffer, consent: boolean, signal: AbortSignal) {
+export async function ingest(
+  name: string,
+  b: Buffer,
+  consent: boolean,
+  signal: AbortSignal,
+  transcribeMedia: (media: Media, signal: AbortSignal) => ReturnType<typeof transcribe> = transcribe,
+) {
   signal.throwIfAborted()
-  if (!b.length || b.length > 5_000_000) throw Error()
+  if (!b.length || b.length > importLimit) throw Error()
   const ext = name.toLowerCase().split('.').pop()
-  const docs: Doc[] = []
-  function add(text: string, suffix = '', origin: Doc['origin'] = 'parsed') {
-    if (text.trim()) docs.push({ id: crypto.randomUUID(), name: name + suffix, text, origin })
-  }
-  if (ext === 'pdf' && b.subarray(0, 5).toString() === '%PDF-') {
-    const pdf = await import('pdfjs-dist/legacy/build/pdf.mjs')
-    const task = pdf.getDocument({ data: new Uint8Array(b), stopAtErrors: true, useSystemFonts: false })
-    try {
-      const doc = await task.promise
-      if (doc.numPages > 50) throw Error()
-      for (let i = 1; i <= doc.numPages; i++) {
-        signal.throwIfAborted()
-        const content = await (await doc.getPage(i)).getTextContent()
-        add(content.items.map((t) => ('str' in t ? t.str : '')).join(' '), ' • page ' + i)
-      }
-    } finally {
-      await task.destroy()
-    }
-  } else if (ext === 'docx' || ext === 'pptx') {
-    let total = 0
-    const files = unzipSync(b, {
-      filter: (f) => {
-        if (
-          !(ext === 'docx' ? f.name === 'word/document.xml' : /^ppt\/slides\/slide\d+\.xml$/.test(f.name))
-        )
-          return false
-        total += f.originalSize
-        if (total > 3e6) throw Error()
-        return true
-      },
+  if (documentFormat(name)) {
+    return parseDocument(name, new Uint8Array(b), signal, async (data) => {
+      const pdf = await import('pdfjs-dist/legacy/build/pdf.mjs')
+      return pdf.getDocument({ data, stopAtErrors: true, useSystemFonts: false })
     })
-    for (const key of Object.keys(files).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
-      signal.throwIfAborted()
-      const xml = new TextDecoder('utf-8', { fatal: true }).decode(files[key])
-      if (/<!DOCTYPE|<!ENTITY/i.test(xml) || XMLValidator.validate(xml) !== true) throw Error()
-      const tree = new XMLParser({
-        preserveOrder: true,
-        removeNSPrefix: true,
-        parseTagValue: false,
-        trimValues: false,
-      }).parse(xml)
-      let out = ''
-      JSON.stringify(tree, (k, v) => {
-        if (k === 'p') out += '\n'
-        if (k === '#text') out += String(v)
-        return v
-      })
-      add(out, ' • ' + key)
-    }
-  } else if (ext === 'eml' && /^(from|subject|to):/im.test(b.toString())) {
-    const msg = await PostalMime.parse(b)
-    add(msg.text || '')
-  } else if (ext === 'txt') add(new TextDecoder('utf8', { fatal: true }).decode(b))
-  else if (consent) {
+  }
+  const docs: Doc[] = []
+  if (consent) {
     const hex = b.subarray(0, 16).toString('hex')
     const mimeType =
       ext === 'png' && hex.startsWith('89504e470d0a1a0a')
@@ -86,7 +44,7 @@ export async function ingest(name: string, b: Buffer, consent: boolean, signal: 
                 ? 'video/mp4'
                 : ''
     if (!mimeType) throw Error()
-    const result = await transcribe({ data: b.toString('base64'), mimeType }, signal)
+    const result = await transcribeMedia({ data: b.toString('base64'), mimeType }, signal)
     const fingerprint = createHash('sha256').update(b).digest('hex')
     for (const [index, part] of result.segments.entries()) {
       const location = part.location.replace(/[\p{C}]/gu, ' ').slice(0, 48)

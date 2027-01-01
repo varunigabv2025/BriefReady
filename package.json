@@ -1,7 +1,7 @@
 {
   "name": "briefready",
   "version": "1.0.0",
-  "description": "BriefReady Evidence Room — local requirements investigation",
+  "description": "BriefReady Evidence Room \u2014 local requirements investigation",
   "scripts": {
     "dev": "npm run build && npm start",
     "build": "npm run check && vite build",
@@ -13,7 +13,13 @@
     "e2e": "playwright test tests/live.spec.ts",
     "gemini:smoke": "node --env-file-if-exists=.env --import tsx tests/live-gemini.ts",
     "evaluate": "node --env-file-if-exists=.env --import tsx tests/run-evaluation.ts",
-    "gemini:audit": "node --env-file-if-exists=.env --import tsx tests/live-gemini.ts --audit"
+    "gemini:audit": "node --env-file-if-exists=.env --import tsx tests/live-gemini.ts --audit",
+    "build:hosted": "npm run check && vite build --mode hosted",
+    "start:production": "node --import tsx server/index.ts",
+    "test:production": "node --import tsx tests/production-http.mjs",
+    "test:abuse": "node --import tsx tests/abuse-http.mjs",
+    "test:http": "node --import tsx tests/http.mjs",
+    "test:http-isolation": "node --import tsx tests/http-isolation.mjs"
   },
   "keywords": [],
   "author": "Team AceTech",
@@ -27,6 +33,7 @@
     "@xyflow/react": "^13.1.0",
     "fast-xml-parser": "^5.12.2",
     "fflate": "^0.8.4",
+    "google-auth-library": "^10.9.1",
     "idb": "^8.0.4",
     "lucide-react": "^1.97.0",
     "pdf-lib": "^1.17.1",

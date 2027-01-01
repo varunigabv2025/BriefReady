@@ -71,9 +71,7 @@ export function auditEngineChecks(project: Session): Check[] {
     'SmartClarify',
     Boolean(
       modelItem &&
-        graph.questions.some(
-          (q) => q.id === 'Q' + modelItem.id && q.targets.includes('D' + modelItem.id),
-        ) &&
+        !graph.questions.some(q => q.id === 'Q' + modelItem.id) &&
         graph.questions.some((q) => q.id === 'Qbudget' && q.targets.some((id) => id !== 'release')),
     ),
   )

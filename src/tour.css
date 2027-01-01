@@ -1,0 +1,178 @@
+.app.landing .studio:after {
+  background:linear-gradient(90deg,#080e19 0%,#0a1220ed 25%,#09101c85 46%,transparent 75%),
+    linear-gradient(#050a14a6,transparent 28%,transparent 64%,#080f1bef);
+}
+.app.landing header,.tourPage header {height:84px;padding-inline:5.5vw}
+.app.landing header nav {display:flex;align-items:center;gap:16px}
+.app.landing .featureButton,.roomNav {
+  background:none;border:none;color:inherit;padding:6px;font-size:14px;
+  display:inline-flex;align-items:center;gap:7px;font-weight:650;
+}
+.app.landing .accountButton {background:var(--panel);border-color:var(--line)}
+.welcome {
+  min-height:calc(100svh - 84px);display:grid;grid-template-rows:1fr auto;
+  padding:4vh 5.5vw 5vh;gap:44px;
+}
+.welcomeCopy {align-self:center}
+.welcomeTag,.tourGuide small,.tourProps small {
+  font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--brass);
+}
+.welcomeTag {display:flex;align-items:center;gap:14px}
+.welcomeTag:before {content:'';width:40px;height:1px;background:currentColor}
+.welcome h1 {
+  margin:23px 0; font:400 clamp(62px,6.15vw,108px)/1.01 var(--serif);
+  letter-spacing:-.032em;color:var(--text);
+}
+.welcome h1 em {color:var(--brass)}
+.welcomeCopy p {max-width:min(480px,44vw);font-size:clamp(16px,1.25vw,20px);line-height:1.7;color:var(--sub)}
+.welcomeActions,.tourControls {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.welcomeActions {margin:29px 0 16px}
+.welcomeActions button {padding:16px 22px;min-height:54px;font-size:15px;border-radius:12px}
+.welcomeNote {color:var(--sub);font-size:13px}
+.welcomeLinks {
+  display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);
+  border-radius:16px;background:color-mix(in srgb,var(--page) 78%,transparent);backdrop-filter:blur(14px);
+  padding:16px 0;
+}
+.welcomeLinks button {
+  display:flex;align-items:center;gap:12px;padding:10px 2vw;
+  font-size:15px;font-weight:650;color:var(--text);
+}
+.welcomeLinks button+button {border-left:1px solid var(--line)}
+.welcomeLinks svg:first-child {color:var(--brass)}
+.welcomeLinks svg:last-child {margin-left:auto;opacity:.55}
+.welcomeLinks button:hover,.roomNav:hover {color:var(--brass)}
+.app.tourPage {background:radial-gradient(ellipse at 30% 35%,var(--well),var(--page) 75%);min-height:100svh}
+.tourBody {width:min(89%,1260px);margin:clamp(8px,5vh,74px) auto 0;padding-bottom:36px}
+.tourSteps {display:grid;grid-template-columns:repeat(5,1fr);margin-bottom:20px;gap:8px}
+.tourSteps button {
+  position:relative;display:flex;align-items:center;justify-content:center;gap:10px;
+  font-size:15px;padding:17px 0;color:var(--sub);border-bottom:2px solid var(--line);
+}
+.tourSteps span {display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;height:26px;width:26px;font:13px var(--mono)}
+.tourSteps button[aria-current] {color:var(--brass);background:var(--soft);border-radius:10px 10px 0 0}
+.tourSteps button[aria-current] span {background:var(--brass);color:var(--ink)}
+.tourSteps span:has(svg) {color:var(--semantic-good);border-color:currentColor}
+.tourSteps i {display:block;position:absolute;bottom:-2px;height:2px;background:var(--brass);width:100%;transform-origin:left;left:0}
+.tourPanel {display:grid;grid-template-columns:56% 44%;border:1px solid var(--line);border-radius:24px;overflow:hidden;background:var(--panel)}
+.theatre {
+  min-height:clamp(460px,62svh,660px);background-position:86% center;background-size:cover;position:relative;
+  display:grid;place-items:center;isolation:isolate;overflow:hidden;
+}
+.tourHalo {
+  position:absolute;bottom:8%;left:13%;width:74%;height:14%;border-radius:50%;
+  border:1px solid #f6d69990;box-shadow:0 0 22px #fac97644,inset 0 0 30px #fac97655;z-index:-1;
+}
+.tourProps {width:80%;display:grid;justify-items:center;gap:14px;perspective:1100px}
+.tourSheet,.tourSlip,.tourSpeech {
+  background:linear-gradient(120deg,#fffcf1,#ede3ce);color:#2b2822;
+  border-radius:9px;padding:clamp(18px,2.4vw,38px);width:min(100%,390px);
+  box-shadow:0 2px #cebf9f,0 5px #f2ebdc,0 32px 52px #01050ca6;
+}
+.tourProps small {color:#775627;display:block;margin-bottom:10px;font-size:11px}
+.tourSheet h2 {font:400 clamp(36px,3vw,52px)/1 var(--serif);color:#29251c;margin:14px 0}
+.tourSheet p,.tourLine {font:18px/1.6 Georgia,serif;color:#372f23}
+.scene0 p {min-height:8em}
+.tourCursor {display:inline-block;width:2px;height:1em;background:#976522;vertical-align:middle}
+.tourSlip,.tourSpeech {font-size:19px;font-weight:700;padding:18px 22px;box-shadow:0 15px 25px #0007}
+.tourSlip:first-child {margin-right:12%;border-left:5px solid #47846b}
+.tourSlip:nth-child(2) {margin-left:10%;border-left:5px solid #cc9840}
+.tourSlip:last-child {margin-right:6%;border-left:5px solid #bd674f}
+.tourSheet mark {color:#6d2920;background:#f1c5ac}
+.scanProof,.tourLine {border-top:1px solid #77664450;padding-top:9px;margin-top:9px}
+.scanProof {display:flex;align-items:center;gap:8px;color:#31644c;font-weight:750;font-size:14px}
+.tourSpeech {border-radius:20px 20px 20px 3px;justify-self:start}
+.tourSpeech+ .tourSpeech {justify-self:end;background:#294942;color:#fff;border-radius:20px 20px 3px 20px}
+.tourSpeech+ .tourSpeech small {color:#bbebd4}
+.tourGuide {padding:clamp(22px,3.4vw,58px);align-self:center}
+.tourGuide h1 {font:400 clamp(40px,4.3vw,70px)/1.04 var(--serif);letter-spacing:-.025em;margin:18px 0}
+.tourGuide p {font-size:17px;line-height:1.65;color:var(--sub);min-height:7em}
+.tourControls {margin:26px 0 22px}
+.tourControls button {display:flex;justify-content:center;min-height:47px;padding:10px 16px;font-size:14px}
+.tourStart {color:var(--brass);display:flex;align-items:center;gap:8px;font-size:14px}
+@keyframes liftPaper {from{opacity:0;transform:translate3d(0,120px,-180px) rotateX(52deg) rotateZ(-7deg)}to{opacity:1;transform:translateZ(0)}}
+@keyframes floatPaper {50%{transform:translateY(-7px) rotateY(3deg)}}
+@keyframes scanPaper {from{top:0;opacity:0}20%,80%{opacity:1}to{top:100%;opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+  .tourPage:not(.still) .tourProps > * {animation:liftPaper .75s cubic-bezier(.2,.75,.25,1) both,floatPaper 5s .8s ease-in-out infinite}
+  .tourPage:not(.still) .tourSlip:nth-child(2) {animation-delay:.44s,1.24s}
+  .tourPage:not(.still) .tourSlip:nth-child(3) {animation-delay:.88s,1.68s}
+  .tourPage:not(.still) .scene2 .tourSheet {position:relative}
+  .tourPage:not(.still) .scene2 .tourSheet:after {
+    content:'';position:absolute;left:-5%;width:110%;height:2px;background:#ffdd85;
+    box-shadow:0 0 12px 4px #ffca59b0;animation:scanPaper 2s .6s both;
+  }
+  .tourPage:not(.still) .scanProof {animation:revealPage .5s 2.2s both}
+  .tourPage.paused .tourProps *, .tourPage.paused .tourProps *:after {animation:none!important}
+}
+@media(max-width:960px){
+  .welcomeLinks button {font-size:13px;gap:6px}
+  .welcomeLinks svg:last-child {display:none}
+  .tourPanel {grid-template-columns:50% 50%}
+  .tourProps {width:88%}
+  .tourSheet p,.tourLine {font-size:16px}
+  .tourGuide p {font-size:15px}
+  .app.landing header nav {gap:7px}
+}
+@media(max-width:740px){
+  .app.landing header,.tourPage header {height:auto;flex-wrap:wrap;gap:8px;padding:14px 5%}
+  .app.landing header nav {width:100%;justify-content:space-between;gap:3px}
+  .app.landing header nav :is(.roomNav,.featureButton,.accountButton) {font-size:12px;padding:7px 4px;gap:4px}
+  .app.landing header nav .roomNav svg {display:none}
+  .app.landing .studio:after {background:linear-gradient(#09111bea,transparent 26%,var(--page) 47%)}
+  .app.light.landing .studio:after {background:linear-gradient(#fff9efef,transparent 24%,var(--page) 47%)}
+  .app.landing .plate {height:54svh;background-size:auto 100%;background-position:83% center}
+  .welcome {padding:clamp(125px,24svh,240px) 5% 24px;gap:22px;min-height:0}
+  .welcome h1 {font-size:clamp(48px,12vw,70px);margin:12px 0}
+  .welcomeCopy p {max-width:460px;font-size:15px;line-height:1.55}
+  .welcomeActions {margin:18px 0 12px;gap:9px}
+  .welcomeActions button {flex:1 1 220px;min-height:48px;padding:12px;justify-content:center}
+  .welcomeNote {font-size:12px}
+  .welcomeLinks {grid-template-columns:1fr 1fr;padding:6px}
+  .welcomeLinks button {padding:12px 6px;text-align:left;font-size:12px}
+  .welcomeLinks button:nth-child(3){border:0}
+  .tourBody {width:94%;margin-top:0}
+  .tourSteps {gap:2px;margin-bottom:12px}
+  .tourSteps button {font-size:12px;flex-direction:column;gap:5px;padding:8px 0}
+  .tourPanel {grid-template-columns:100%;border-radius:16px}
+  .theatre {min-height:310px;padding:16px 0}
+  .tourGuide {padding:18px}
+  .tourGuide h1 {font-size:36px;margin:8px 0}
+  .tourGuide p {min-height:0;margin:8px 0;line-height:1.45}
+  .tourControls {margin:14px 0;gap:6px}
+  .tourControls button {padding:8px 11px}
+  .tourSlip,.tourSpeech {font-size:16px;padding:12px 16px;width:90%}
+  .tourSheet p,.tourLine {font-size:15px;line-height:1.4}
+  .tourSheet h2 {font-size:32px;margin:8px 0}
+  .scene0 p {min-height:6em}
+}
+
+.app button.calendarButton,.live header nav > button {display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.live header nav {flex-wrap:wrap;justify-content:flex-end}
+.app .monthHead {display:flex;justify-content:space-between;align-items:center}
+.monthGrid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin:14px 0}
+.monthGrid span {color:var(--sub);font-size:13px}
+.monthGrid button {border-radius:9px;height:42px;background:var(--soft);color:var(--text)}
+.monthGrid button:hover {outline:1px solid var(--brass)}
+.monthGrid button[aria-pressed=true] {background:var(--brass);color:var(--ink)}
+.app .popup label input:not([type=checkbox]):not([type=file]) {width:100%;margin:8px 0 16px;display:block}
+.app .mailResult {display:block;text-align:left;width:100%;padding:14px 8px;border-bottom:1px solid var(--line);white-space:normal;overflow-wrap:anywhere}
+.app .mailResult:hover {color:var(--brass)}
+.app .googleButton {background:#fff;color:#202124;justify-content:center;min-height:44px}
+.live .uploadChoices .emailButton {margin:0}
+.live .uploadChoices > div:last-child {grid-column:1/-1;display:flex;align-items:center;gap:14px}
+.live .uploadChoices .emailButton {width:auto;min-width:150px}
+.live .uploadChoices > div:last-child > span {margin:0}
+@media(max-width:1050px){
+  .app.live header nav {width:100%;justify-content:flex-start;gap:8px 14px}
+  .app.live header nav > button {font-size:13px}
+}
+@media(max-width:780px) {
+  .app.landing header {height:auto;flex-wrap:wrap;padding-block:12px}
+  .app.landing header nav {flex-wrap:wrap}
+  .app.landing button.calendarButton {font-size:12px}
+  .app.landing button.calendarButton svg {display:none}
+  .live .uploadChoices > div:last-child {display:block}
+  .live .uploadChoices .emailButton {width:100%}
+  .live .uploadChoices > div:last-child > span {margin:5px 0}
+}
