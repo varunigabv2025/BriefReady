@@ -11,10 +11,19 @@ export const GMAIL_SESSION_CURRENT_MAX_MS = 300000
 export const GMAIL_SESSION_INTENDED_MAX_MS = 1800000
 const random = () => randomBytes(32).toString('base64url')
 const pending = new Map<string, { expires: number; mail: boolean; verifier: string }>()
-const inboxes = new Map<string, { expires: number; access: string; binding: string; allowed: Set<string> }>()
+const inboxes = new Map<string, { expires: number; access: string; binding: string; allowed: Set<string>; importing: boolean; abort: AbortController }>()
+// Invalidate BriefReady's grant, not the Google account-wide consent.
+function revokeInbox(handle: string) {
+  const session = inboxes.get(handle)
+  if (!session) return
+  inboxes.delete(handle)
+  session.access = ''
+  session.allowed.clear()
+  session.abort.abort()
+}
 setInterval(() => {
-  for (const entries of [pending, inboxes])
-    for (const [key, row] of entries) if (row.expires <= Date.now()) entries.delete(key)
+  for (const [key, row] of pending) if (row.expires <= Date.now()) pending.delete(key)
+  for (const [key, row] of inboxes) if (row.expires <= Date.now()) revokeInbox(key)
 }, 60000).unref()
 
 function client(config: RuntimeConfig) {
@@ -74,7 +83,7 @@ export async function callback(
         const handle = random(), binding = random()
         const expires = Math.min(Date.now() + GMAIL_SESSION_CURRENT_MAX_MS, tokens.expiry_date ?? Infinity)
         if (expires <= Date.now()) throw Error()
-        inboxes.set(handle, { access: tokens.access_token, binding, expires, allowed: new Set() })
+        inboxes.set(handle, { access: tokens.access_token, binding, expires, allowed: new Set(), importing: false, abort: new AbortController() })
         res.setHeader('Set-Cookie', [
           sessionCookie('briefready_state', '', '/google/callback', 0, config),
           sessionCookie('briefready_mail', binding, '/api/google', Math.ceil((expires - Date.now()) / 1000), config),
@@ -136,15 +145,22 @@ export async function google(
     }
     const handle = String(body.handle)
     const session = inboxes.get(handle)
-    if (!session || cookie(req, 'briefready_mail') !== session.binding || session.expires <= Date.now()) return send({error:'Reconnect Gmail to continue.'},401)
+    if (!session || cookie(req, 'briefready_mail') !== session.binding) return send({error:'Reconnect Gmail to continue.'},401)
+    if (session.expires <= Date.now()) {
+      revokeInbox(handle)
+      res.setHeader('Set-Cookie', sessionCookie('briefready_mail', '', '/api/google', 0, config))
+      return send({error:'Reconnect Gmail to continue.'},401)
+    }
     if (body.action === 'close') {
-      inboxes.delete(handle)
+      revokeInbox(handle)
       res.setHeader('Set-Cookie', sessionCookie('briefready_mail', '', '/api/google', 0, config))
       return send({})
     }
+    if (session.importing) return send({error:'A Gmail import is already in progress.'},409)
     async function read(path: string) {
+      if (session!.expires <= Date.now() || inboxes.get(handle) !== session) throw Error()
       const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages' + path, {
-        headers:{ Authorization:'Bearer ' + session!.access }, signal:AbortSignal.timeout(12000),
+        headers:{ Authorization:'Bearer ' + session!.access }, signal:AbortSignal.any([session!.abort.signal, AbortSignal.timeout(12000)]),
       })
       if (!response.ok) throw Error()
       return response.json()
@@ -162,12 +178,21 @@ export async function google(
       return send({messages})
     }
     if (body.action === 'import' && typeof body.id === 'string' && session.allowed.has(body.id)) {
-      const data = await read('/' + encodeURIComponent(body.id) + '?format=raw&fields=raw')
-      if (session.expires <= Date.now() || inboxes.get(handle) !== session)
-        return send({error:'Reconnect Gmail to continue.'},401)
-      const bytes = Buffer.from(data.raw, 'base64url')
-      if (bytes.length > 5000000) return send({error:'Choose an email under 5 MB.'},413)
-      return send({data:bytes.toString('base64')})
+      session.importing = true
+      try {
+        const data = await read('/' + encodeURIComponent(body.id) + '?format=raw&fields=raw')
+        if (session.expires <= Date.now() || inboxes.get(handle) !== session)
+          return send({error:'Reconnect Gmail to continue.'},401)
+        const bytes = Buffer.from(data.raw, 'base64url')
+        if (bytes.length > 5000000) return send({error:'Choose an email under 5 MB.'},413)
+        // Consume the grant before returning the selected message to the browser.
+        // Even a declined replacement or failed client-side parse must reconnect.
+        revokeInbox(handle)
+        res.setHeader('Set-Cookie', sessionCookie('briefready_mail', '', '/api/google', 0, config))
+        return send({data:bytes.toString('base64')})
+      } finally {
+        session.importing = false
+      }
     }
     return send({},400)
   } catch {

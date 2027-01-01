@@ -109,7 +109,7 @@ export function GuidedTour() {
           </div>
         </div>
         <div className="tourGuide">
-          <small>Guided demo · {step+1} of {scenes.length}</small>
+          <small>Guided demo · Synthetic data · {step+1} of {scenes.length}</small>
           <div aria-live="polite"><h1>{scenes[step][1]}</h1><p>{scenes[step][2]}</p></div>
           <div className="tourControls">
             {step > 0 && <button className="btn" aria-label="Previous step" onClick={() => jump(step-1)}><ArrowLeft size={17} /></button>}

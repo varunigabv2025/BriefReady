@@ -790,7 +790,7 @@ export function Live({ exit, initial }: { exit: () => void; initial?: Session })
                   )}
                   {!text && !files.length && (
                     <label style={{ display: 'grid', gap: 6, minWidth: 0 }}>
-                      <small>Sample request library</small>
+                      <small>Sample request library · Fictional requests, no sign-in</small>
                       <select
                         aria-label="Sample request library"
                         value=""

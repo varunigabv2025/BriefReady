@@ -226,7 +226,7 @@ function Demo() {
                 <Play size={16} /> Try a guided demo
               </button>
             </div>
-            <span className="welcomeNote">{currentAccount() ? 'Encrypted in this browser' : 'No sign-in needed'} · Demo runs in under 30 seconds</span>
+            <span className="welcomeNote">{currentAccount() ? 'Encrypted in this browser' : 'No sign-in needed'} · Fictional guided demo, no Google login</span>
           </div>
           <div className="welcomeLinks">
             {['Read the request','Trace the evidence','Ask the client','Export the brief'].map((label,i) => {
