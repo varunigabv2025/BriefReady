@@ -8,7 +8,6 @@ services:
     buildCommand: npm ci --include=dev && npm run check
     startCommand: npm run start:production
     healthCheckPath: /healthz
-    maxShutdownDelaySeconds: 45
     disk:
       name: briefready-google-vault
       mountPath: /var/data
