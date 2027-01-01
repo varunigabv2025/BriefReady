@@ -19,9 +19,9 @@ import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import type { RuntimeConfig } from './config'
 
-const authCookieName = 'briefready_ai_auth'
-const guestCookieName = 'briefready_ai_guest'
-const dayMs = 24 * 60 * 60 * 1000
+export const authCookieName = 'briefready_ai_auth'
+export const guestCookieName = 'briefready_ai_guest'
+export const dayMs = 24 * 60 * 60 * 1000
 
 export type AbuseIdentity = { kind: 'authenticated' | 'guest'; key: string; ipKey: string }
 export type Reservation = { key: string; id: string }
@@ -51,22 +51,36 @@ export class AIStoreError extends Error {
   }
 }
 
-function cookieValue(req: IncomingMessage, name: string) {
+export function cookieValue(req: IncomingMessage, name: string) {
   return req.headers.cookie?.split(';')
     .map(part => part.trim())
     .find(part => part.startsWith(name + '='))
     ?.slice(name.length + 1)
 }
-function appendCookie(res: ServerResponse, value: string) {
+export function appendCookie(res: ServerResponse, value: string) {
   const existing = res.getHeader('Set-Cookie')
   if (existing === undefined) res.setHeader('Set-Cookie', value)
   else res.setHeader('Set-Cookie', [...(Array.isArray(existing) ? existing.map(String) : [String(existing)]), value])
 }
-function retryAfter(at: number, windowMs: number, now: number) {
+export function retryAfter(at: number, windowMs: number, now: number) {
   return Math.max(1, Math.ceil((at + windowMs - now) / 1000))
 }
 
-export class AbuseProtection {
+// The local driver is synchronous; the hosted driver must await durable writes.
+type Awaitable<T> = T | Promise<T>
+export interface AbuseController {
+  issueAuthenticatedSession(subject: string): Awaitable<string>
+  authenticatedCookie(value: string): string
+  clearAuthenticatedCookie(): string
+  revokeAuthenticatedSession(value: string | undefined): Awaitable<void>
+  resolveIdentity(req: IncomingMessage, res: ServerResponse): Awaitable<AbuseIdentity>
+  reserve(identity: AbuseIdentity): Awaitable<Reservation>
+  providerAttempt(reservation: Reservation, succeeded: boolean): Awaitable<void>
+  finish(reservation: Reservation, succeeded: boolean): Awaitable<void>
+  close(): Awaitable<void>
+}
+
+export class AbuseProtection implements AbuseController {
   private readonly databasePath: string
   private readonly secretPath: string
   private readonly lockPath: string
@@ -78,6 +92,7 @@ export class AbuseProtection {
   private closed = false
 
   constructor(private readonly config: RuntimeConfig) {
+    if (config.storage.kind !== 'sqlite') throw new AIStoreError()
     let locked = false
     try {
       mkdirSync(config.usageDir, { recursive: true, mode: 0o700 })

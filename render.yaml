@@ -2,17 +2,11 @@ services:
   - type: web
     name: briefready-api
     runtime: node
-    plan: starter
-    numInstances: 1
+    plan: free
     autoDeployTrigger: off
     buildCommand: npm ci --include=dev && npm run check
     startCommand: npm run start:production
     healthCheckPath: /healthz
-    maxShutdownDelaySeconds: 45
-    disk:
-      name: briefready-google-vault
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: 24.24.0
@@ -20,10 +14,12 @@ services:
         value: production
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
-      - key: GOOGLE_VAULT_DIR
-        value: /var/data/briefready-google
-      - key: AI_USAGE_DIR
-        value: /var/data/briefready-ai
+      - key: BRIEFREADY_STORAGE
+        value: postgres
+      - key: DATABASE_URL
+        sync: false
+      - key: BRIEFREADY_STORAGE_KEY
+        sync: false
       - key: AI_ENABLED
         value: "true"
       - key: AI_AUTH_PER_MINUTE

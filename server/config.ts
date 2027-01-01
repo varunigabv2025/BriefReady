@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto'
 import { isAbsolute, resolve } from 'node:path'
 import { mkdirSync, accessSync, constants, lstatSync } from 'node:fs'
+import { storageConfig } from './postgres-config'
 
 function integer(env: NodeJS.ProcessEnv, name: string, fallback: number, min: number, max: number) {
   const raw = env[name]
@@ -21,6 +22,7 @@ function enabled(env: NodeJS.ProcessEnv) {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const production = env.NODE_ENV === 'production'
   const aiEnabled = enabled(env)
+  const storage = storageConfig(env, production)
   const port = Number(env.PORT ?? '5173')
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid PORT')
   const host = env.HOST ?? (production ? '0.0.0.0' : '127.0.0.1')
@@ -48,10 +50,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   if (env.GEMINI_MODEL && !/^(?:models\/)?gemini-[a-z0-9][a-z0-9.-]{0,89}$/i.test(env.GEMINI_MODEL.trim()))
     throw Error('Invalid GEMINI_MODEL')
   const vaultDir = env.GOOGLE_VAULT_DIR || 'private/google'
-  if (production && (!env.GOOGLE_VAULT_DIR || !isAbsolute(vaultDir)))
+  if (production && storage.kind === 'sqlite' && (!env.GOOGLE_VAULT_DIR || !isAbsolute(vaultDir)))
     throw Error('Production GOOGLE_VAULT_DIR must be on an absolute persistent mount')
   const usageDir = env.AI_USAGE_DIR || 'private/ai-usage'
-  if (production && (!env.AI_USAGE_DIR || !isAbsolute(usageDir) || resolve(usageDir) === resolve(vaultDir)))
+  if (production && storage.kind === 'sqlite' && (!env.AI_USAGE_DIR || !isAbsolute(usageDir) || resolve(usageDir) === resolve(vaultDir)))
     throw Error('Production AI_USAGE_DIR must be a separate absolute persistent directory')
   const ai = {
     enabled: aiEnabled,
@@ -72,11 +74,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     httpPerMinute: integer(env, 'HTTP_REQUESTS_PER_MINUTE', 60, 1, 10000),
     httpMaxConcurrent: integer(env, 'HTTP_MAX_CONCURRENT', 8, 1, 1000),
   }
-  return { production, port, host, frontend, backend, proxySecret, redirect, vaultDir, usageDir, ai }
+  return { production, port, host, frontend, backend, proxySecret, redirect, vaultDir, usageDir, storage, ai }
 }
 export type RuntimeConfig = ReturnType<typeof loadConfig>
 export function prepareVault(config: RuntimeConfig) {
-  if (!config.production) return
+  if (!config.production || config.storage.kind === 'postgres') return
   // Require the configured directory's parent to exist.
   try { mkdirSync(config.vaultDir, { mode: 0o700 }) } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
