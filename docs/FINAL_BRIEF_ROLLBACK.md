@@ -1,5 +1,7 @@
 # BriefReady final brief rollback
 
+> Historical recovery instructions for the named checkpoint(s) below. These SHA-256 values are specific to those archives; see [current production verification](PRODUCTION_VERIFICATION.md) for the latest source archive identifier. They are not Git commit hashes.
+
 The checkpoint is a byte-for-byte copy of the uploaded UX Intelligence Refinement source. Its checksum and archive integrity were verified. It was extracted into a separate directory, installed with npm ci and built. The earlier Core V4 checkpoints remain separate.
 
 Use Node.js 24. In the current app, use Projects → Export backup for anything you want to keep before changing versions. Stop the existing server. Extract the checkpoint into a fresh directory and open it in a separate browser profile when evaluating the rollback. Browser storage is shared for the same origin and profile. The checkpoint can read the established project structure. It does not display the newer checklist result metadata or the brief approval indicator.

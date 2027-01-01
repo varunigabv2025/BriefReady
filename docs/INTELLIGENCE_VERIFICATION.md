@@ -1,4 +1,8 @@
-# V4 UX and intelligence verification
+# BriefReady intelligence verification
+
+For the current independently verified application commit, source archive SHA-256, 306 automated tests, 58 browser executions and outstanding hosting gates, see [production verification](PRODUCTION_VERIFICATION.md). This file retains the historical UX and separately credentialed local Windows records; it is not an independent live audit of the published Git commit.
+
+## Historical V4 UX and intelligence verification
 
 31 December 2026. Node.js 24.24.0 on Linux. Headless Chromium for browser checks.
 
@@ -23,7 +27,7 @@ Visual review used 390px, 768px and 1440px viewports. The 34 images include befo
 
 To reproduce, run npm ci, npm run check, npm run lint, npm test and npm run build. Install Chromium with npx playwright install chromium if needed. Start npm start, then run node tests/http.mjs and npm run e2e -- --workers=1 in another terminal. Use a keyless test server for the missing-key retry assertion. Set OFFLINE to the built index.html file URL and repeat the browser suite. See INTELLIGENCE_REFINEMENT.md for live Gemini commands, root cause and known limits.
 
-## Dedicated live Gemini integration verification
+## Previously recorded dedicated live Gemini integration verification
 
 2 January 2027. Local Windows environment, Node.js 24.24.0, npm 11.21.3. The local Gemini key was present; its value was not displayed or logged. The configured model was `gemini-3.5-flash-lite`. The provider's live `generateContent` requests to `https://generativelanguage.googleapis.com` succeeded, confirming that this model is available to this configured API endpoint and account for these calls.
 
@@ -40,6 +44,6 @@ To reproduce, run npm ci, npm run check, npm run lint, npm test and npm run buil
 
 No client or personal data was used. The live audit logs only model, check status, aggregate claim/segment counts and provider attempt counts; it does not print prompts or transcripts. The API key was absent from both built client bundles, and no Gemini client/key/endpoint references were found under `src/`. Provider error sanitization, invalid/incomplete structured responses, bounded retry/timeout behavior, request/output limits, consent-off behavior, emergency disable, quota accounting, and local fallback were verified with the existing mocked/unit/HTTP regressions rather than by intentionally generating billable provider errors or oversize requests.
 
-Final local verification: `npm test` passed 306/306; `npm run test:abuse`, `npm run test:production`, `npm run test:http`, and `npm run test:http-isolation` passed. TypeScript and configured lint passed. Standalone and hosted builds passed; Vite retained non-fatal Zod annotation warnings, and the hosted build retained its >500 KB chunk warning. The standalone Playwright suite passed 28/28; the hosted suite passed 28/28 on isolated dynamic ports, plus the hosted production/CSP and synthetic Gmail import regressions passed 2/2. Gmail OAuth/session unit coverage passed as part of the full automated suite.
+The Windows local verification record (not a new independent run against the GitHub commit): `npm test` passed 306/306; `npm run test:abuse`, `npm run test:production`, `npm run test:http`, and `npm run test:http-isolation` passed. TypeScript and configured lint passed. Standalone and hosted builds passed; Vite retained non-fatal Zod annotation warnings, and the hosted build retained its >500 KB chunk warning. The standalone Playwright suite passed 28/28; the hosted suite passed 28/28 on isolated dynamic ports, plus the hosted production/CSP and synthetic Gmail import regressions passed 2/2. Gmail OAuth/session unit coverage passed as part of the full automated suite.
 
-This verifies the local credential, configured model and tested requests at that time; it does not establish future provider availability, general extraction accuracy, production-host behavior, or a cost estimate. Production deployment remains pending. Keep the Render AI usage store on its persistent disk and single instance, configure Google Cloud billing alerts and provider quota ceilings, and reverify HTTPS proxy/cookie behavior in staging before launch. No deployment, commit or push was performed.
+This verifies the local credential, configured model and tested requests at that time; it does not establish future provider availability, general extraction accuracy, production-host behavior, or a cost estimate. Production deployment remains pending. Keep the Render AI usage store on its persistent disk and single instance, configure Google Cloud billing alerts and provider quota ceilings, and reverify HTTPS proxy/cookie behavior in staging before launch. No deployment, commit or push was performed during that Windows audit. Subsequent synchronization published the source on PR #2; independently repeated local tests are recorded in [production verification](PRODUCTION_VERIFICATION.md). Live execution against the exact GitHub commit remains pending.

@@ -1,5 +1,7 @@
 # BriefReady Core V4 Config Fix • rollback
 
+> Historical recovery instructions for the named checkpoint(s) below. These SHA-256 values are specific to those archives; see [current production verification](PRODUCTION_VERIFICATION.md) for the latest source archive identifier. They are not Git commit hashes.
+
 The untouched source snapshot is AceTech_BriefReady_Core_V4_Pre_UX_Checkpoint.zip. Keep it with checkpoint.sha256 outside the editing folder. SHA-256
 
     9cff7e46679ff94a9e4a5ee93fc0c39f2ed3fc7553ad15989c77d5ee33b8e535

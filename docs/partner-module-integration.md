@@ -1,5 +1,7 @@
 # Dharsitha — BriefReady partner module integration
 
+> Historical milestone record. Counts, source identifiers, feature/branch status and limitations below refer to that milestone, not the integrated production candidate. See [current production verification](PRODUCTION_VERIFICATION.md) for the current baseline and outstanding checks.
+
 Source: independently developed `AceTech_Dharsitha_Completed_Modules.zip`, SHA-256
 `4687f51c064f982f669127ab81b8628c4899cf807da6aa1728a91d88b87c8081`.
 The archive was verified byte-for-byte. Only its module source and original unit tests were imported.

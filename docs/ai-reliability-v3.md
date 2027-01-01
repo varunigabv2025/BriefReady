@@ -1,5 +1,7 @@
 # V3 Gemini reliability audit (historical snapshot)
 
+> Historical milestone record. Counts, source identifiers, feature/branch status and limitations below refer to that milestone, not the integrated production candidate. See [current production verification](PRODUCTION_VERIFICATION.md) for the current baseline and outstanding checks.
+
 This report records the earlier V3 state, before the credentialed local verification. See [verification.md](verification.md) for the Core V4 live results.
 
 ## Observed live results

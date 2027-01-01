@@ -1,5 +1,7 @@
 # BriefReady Core V4 verification
 
+> Historical milestone record. Counts, source identifiers, feature/branch status and limitations below refer to that milestone, not the integrated production candidate. See [current production verification](PRODUCTION_VERIFICATION.md) for the current baseline and outstanding checks.
+
 ## Local automated checks
 
 | Check | Actual result |

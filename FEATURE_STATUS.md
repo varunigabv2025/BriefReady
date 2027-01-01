@@ -1,6 +1,6 @@
-# BriefReady Core V4 feature status
+# BriefReady integrated candidate feature status
 
-BriefReady is a guest-first, single-user investigation workspace. Core V4 preserves the existing three-dimensional Evidence Room frontend and design, the seven intelligence engines, and the shared Dharsitha integration contracts. No partner modules are imported or wired in this release.
+BriefReady is a guest-first investigation workspace with browser-local projects. The integrated production candidate preserves the three-dimensional Evidence Room, seven intelligence engines and shared Dharsitha integration contracts, and includes the independently contributed partner modules. See [current production verification](docs/PRODUCTION_VERIFICATION.md) for recorded results and limitations.
 
 ## Features
 
@@ -15,17 +15,19 @@ BriefReady is a guest-first, single-user investigation workspace. Core V4 preser
 | ScopeGuard | Detects removed exclusions and invalid or unrelated alterations. |
 | AcceptanceForge | Produces linked, provenance-aware acceptance criteria. |
 | Verified Handover Pack | Versioned brief, traceability, unresolved work and scoped coding handover. |
-| Gemini integration | Server-side, consent-gated Developer API integration. The verified local model/default is `gemini-3.5-flash-lite`; plain-text and structured requests passed live smoke checks. |
+| Gemini integration | Server-side, consent-gated Developer API integration. The verified local model/default is `gemini-3.5-flash-lite`; plain-text and structured requests passed the previously recorded synthetic live smoke checks; live execution against the exact GitHub commit is pending. |
 | Media extraction | PNG, JPEG, WAV, MP3 and MP4 routes; extracted text/transcripts are review-gated. Five bundled synthetic fixtures passed the live audit. |
 | Persistence and exports | Browser-backed project persistence, recovery copies, JSON and PDF exports. The standalone built HTML supports offline text analysis and downloads. |
-| Dharsitha boundary | Shared schemas, types, adapters and placeholder integration points remain unchanged. Actual partner modules are intentionally not integrated. |
+| Dharsitha modules | Shared contracts and adapters preserved. Sample library, industry suggestions, deliverables, criteria panel, contact previews, Markdown/plain-text exports and Evaluation Lab are integrated. See [integration record](docs/partner-module-integration.md). |
+| Google/Gmail/calendar | Google identity and separate read-only Gmail access, search, import, replacement/removal, five-minute fixed grant; local deadline calendar and ICS download. Real OAuth/Gmail and hosted cookies pending. |
+| Abuse protection | Signed guest and verified Google-subject quotas, persistent transactional SQLite state, emergency AI disable and concurrency controls; single-instance only. Hosted disk recovery and multi-instance behavior are not verified. |
 | Evaluation | Evaluation and benchmark tooling remains available. The V4 live smoke/audit is not an independent accuracy benchmark. |
 
 ## Targeted UX and intelligence refinement
 
 The current release keeps the four steps, original 3D scene and evidence wall. Local extraction now separates explicitly stated scope, conditions, exclusions, deadlines and outstanding ownership. SmartClarify uses the same decision text throughout the Questions page and exports. The tool panel, editable brief title and processing labels are available in the live workflow.
 
-Saved projects retain their version history. Existing schemas, provider model, Gemini format, storage, approval handling, and teammate adapters are preserved. The HTTP analysis route reports sanitized fallback reasons. The keyless server and standalone browser were verified. Live Gemini smoke and audit were last recorded in historical Core V4. See [intelligence findings](docs/INTELLIGENCE_REFINEMENT.md) and [current verification](docs/INTELLIGENCE_VERIFICATION.md).
+Saved projects retain their version history. Existing schemas, provider model, Gemini format, storage, approval handling, and teammate adapters are preserved. The HTTP analysis route reports sanitized fallback reasons. The keyless server and standalone browser were verified. A newer credentialed local Windows Gemini smoke and audit is recorded in the intelligence verification report, separately from independent synchronization tests. See [intelligence findings](docs/INTELLIGENCE_REFINEMENT.md) and [current verification](docs/INTELLIGENCE_VERIFICATION.md).
 
 ## Historical V4 verification reported before UX work
 
@@ -43,4 +45,4 @@ The ivory document and client PDF share a readable section hierarchy. The checkl
 
 ## Production preparation (January 2027)
 
-Local Vercel/Render configuration, hardened origin routing, health/draining, secure OAuth cookie binding, persistent vault configuration and split hosted build are prepared. Production deployment, real HTTPS OAuth, live Gemini re-verification and cloud performance/limits remain pending. See docs/PRODUCTION_DEPLOYMENT.md and docs/PRODUCTION_VERIFICATION.md.
+Local Vercel/Render configuration, hardened origin routing, health/draining, secure OAuth cookie binding, persistent vault configuration and split hosted build are prepared. The latest recorded independent local checks passed 306/306 automated tests, 58/58 browser executions, abuse/quota, HTTP security/isolation, TypeScript, lint and both production builds. Production deployment, real OAuth/Gmail, HTTPS proxy/cookies, exact-commit live Gemini re-verification, Render disk recovery and cloud performance/limits remain pending. No multi-instance quota enforcement is implemented; not cleared for public production. See docs/PRODUCTION_DEPLOYMENT.md and docs/PRODUCTION_VERIFICATION.md.
