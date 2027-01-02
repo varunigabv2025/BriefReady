@@ -219,3 +219,15 @@
 .accountCapability {display:flex;align-items:flex-start;gap:10px;padding:3px 2px}
 .accountDialog .accountLogout {min-height:43px}
 @media(max-width:480px) {.accountDialog .popup {padding:18px}.accountDialog .accountPrivacy {margin-top:12px}.app.landing .accountButton {padding:4px 8px 4px 4px}.accountNavAvatar {width:26px;height:26px}}
+
+/* The display face stays on the cinematic headline. */
+.app .brand .brandWordmark strong {letter-spacing:-.035em; font-weight:780}
+.app .brand .brandWordmark small {font-size:10px; letter-spacing:.2em}
+.welcomeCopy p {font-weight:480; text-wrap:pretty}
+.welcomeNote {font-size:14px; line-height:1.55}
+.app.landing .welcomeActions button, .app.landing .welcomeLinks button {font-weight:720}
+.app .popup h2, .app .tourGuide h2 {
+  font:720 clamp(22px, 2.1vw, 31px)/1.22 Manrope, sans-serif;
+  letter-spacing:-.03em;
+  overflow-wrap:anywhere;
+}

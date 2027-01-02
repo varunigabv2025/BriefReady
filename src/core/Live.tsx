@@ -106,6 +106,13 @@ export function Live({ exit, initial }: { exit: () => void; initial?: Session })
     }
     setScreen(next)
   }
+  const requestInput = useRef<HTMLTextAreaElement>(null)
+  function loadSample(name: string, message: string) {
+    type(message)
+    setRequestSource(undefined)
+    setSample(name)
+    requestInput.current?.focus()
+  }
   const filePicker = useRef<HTMLInputElement>(null)
   const draft = useRef<Editorial | undefined>(undefined)
   const lock = useRef<AbortController | null>(null)
@@ -698,7 +705,7 @@ export function Live({ exit, initial }: { exit: () => void; initial?: Session })
               )}
               {!s && (
                 <p>
-                  Add a message, attach files or try a sample.
+                  Paste a message, attach a file or try a fictional request.
                 </p>
               )}
               {v?.docs.some((d) => Boolean(sampleSourceName(d))) && (
@@ -714,7 +721,6 @@ export function Live({ exit, initial }: { exit: () => void; initial?: Session })
             {!s ? (
               <div className="requestComposer">
                 <section className="caseStory entry">
-                  <small>{sample ? 'Fictional sample • ' + sample : 'Your client message'}</small>
                   <input
                     aria-label="Project name (optional)"
                     disabled={busy}
@@ -735,12 +741,17 @@ export function Live({ exit, initial }: { exit: () => void; initial?: Session })
                     onGmailMessage={importGmailMessage}
                     onRemove={(id) => attach(files.filter((file) => file.id !== id))}
                   />
+                  <label className="requestLabel" htmlFor="client-request">
+                    {sample ? 'Fictional sample • ' + sample : 'Client request'}
+                  </label>
                   <textarea
+                    ref={requestInput}
+                    id="client-request"
                     aria-label="Client request"
                     rows={4}
                     disabled={busy}
                     maxLength={50000}
-                    placeholder="Type or paste the client’s message, or attach a file above…"
+                    placeholder="Paste the original message here. Include any budget, dates or exclusions the client mentioned."
                     value={text}
                     onChange={(e) => {
                       type(e.target.value)
@@ -777,21 +788,17 @@ export function Live({ exit, initial }: { exit: () => void; initial?: Session })
                     {consent ? 'Analyze request with Gemini' : 'Analyze request'}
                   </button>
                   {!text && !files.length && (
-                    <button
-                      className="example"
-                      disabled={busy}
-                      onClick={() => {
-                        type(original)
-                        setRequestSource(undefined)
-                        setSample('Saffron Table')
-                      }}
-                    >
-                      Use a sample request
-                    </button>
-                  )}
-                  {!text && !files.length && (
-                    <label style={{ display: 'grid', gap: 6, minWidth: 0 }}>
-                      <small>Sample request library · Fictional requests, no sign-in</small>
+                    <div className="requestSamples">
+                      <strong>Try a fictional request</strong>
+                      <button
+                        aria-describedby="sample-description"
+                        className="example"
+                        disabled={busy}
+                        onClick={() => loadSample('Saffron Table', original)}
+                      >
+                        Use a sample request
+                      </button>
+                      <span id="sample-description">Saffron Table · Restaurant website</span>
                       <select
                         aria-label="Sample request library"
                         value=""
@@ -800,28 +807,22 @@ export function Live({ exit, initial }: { exit: () => void; initial?: Session })
                         onChange={(e) => {
                           const selected = partner.samples.find((item) => item.name === e.target.value)
                           if (!selected) return
-                          type(selected.text)
-                          setRequestSource(undefined)
-                          setSample(selected.name)
+                          loadSample(selected.name, selected.text)
                         }}
                       >
-                        <option value="">Choose a fictional request</option>
+                        <option value="">Choose another sample by industry</option>
                         {partner.samples.map((item) => (
                           <option key={item.name} value={item.name}>{item.name}</option>
                         ))}
                       </select>
-                    </label>
+                    </div>
                   )}
                   <ContactPreview text={text} />
                   {sample && (
                     <button
                       className="example"
                       disabled={busy}
-                      onClick={() => {
-                        type('')
-                        setRequestSource(undefined)
-                        setSample('')
-                      }}
+                      onClick={() => loadSample('', '')}
                     >
                       Clear sample
                     </button>

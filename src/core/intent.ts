@@ -92,6 +92,9 @@ export function projectStatement(text: string, anchored: boolean, reply = false,
     return reply || relevantEvent || anchored &&
       /\b(?:not (?:yet )?(?:been )?(?:finalized|confirmed|set|agreed)|still undecided|to be confirmed)\b/i.test(q)
   }
+  // A content handoff question needs a project in the same source.
+  if (anchored && /^who (?:will|should) (?:supply|provide) (?:the )?(?:(?:website|site|page|project) )?(?:content|copywriting)\??$/i.test(q))
+    return true
   return strongProjectStatement(q) || anchored && projectDetails.test(q) &&
     /\b(?:is|are|will|by|before|prefer|confirm|due)\b/i.test(q)
 }

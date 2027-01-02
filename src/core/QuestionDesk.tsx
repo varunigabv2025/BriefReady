@@ -93,7 +93,7 @@ export function QuestionDesk({
             <small>
               Decision {index + 1} of {questions.length} · {tag}
             </small>
-            <h2>{active.question}</h2>
+            <h2 aria-live="polite" aria-atomic="true">{active.question}</h2>
             <p>{affected.length
               ? 'Your answer helps define: ' + affected.map((item) => item.label).join(', ') + '.'
               : active.targets.length
@@ -145,6 +145,7 @@ export function QuestionDesk({
         <textarea
           id="reply"
           aria-label="Client reply"
+          aria-describedby="reply-guidance"
           rows={3}
           maxLength={12000}
           value={reply}
@@ -155,6 +156,12 @@ export function QuestionDesk({
               : 'Paste a client message with one or more decisions…'
           }
         />
+        <p className="replyHint" id="reply-guidance">
+          {reply.trim()
+            ? 'Check the reply before proposing changes. It stays here when you switch questions.'
+            : 'Only use answers the client has given. You can leave questions open and export a draft.'}
+          {' '}You’ll review changes before they apply.
+        </p>
         <div className="row wrap decisionNav">
           {pending ? (
             <button className="btn" onClick={reviewChanges}>
@@ -171,11 +178,6 @@ export function QuestionDesk({
             </button>
           )}
         </div>
-        {active && !!reply.trim() && (
-          <p className="replyHint">
-            Check the draft reply before submitting. It stays in the text box as you browse decisions.
-          </p>
-        )}
       </section>
       {questions.length > 1 && (
         <details className="fold">

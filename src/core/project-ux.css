@@ -341,3 +341,86 @@
     height: 360px;
   }
 }
+
+/* A compact reading hierarchy for the four project steps. */
+.app.live.workspace .stationHead h1 {
+  font:750 clamp(27px, 3vw, 42px)/1.16 Manrope, sans-serif;
+  letter-spacing:-.04em;
+  text-wrap:balance;
+}
+.app.live .stationHead > p {max-width:58ch; line-height:1.6}
+.app.live .stationHead > small, .app.live .decisionFocus > small {
+  font:650 13px/1.5 Manrope, sans-serif;
+  text-transform:none;
+  letter-spacing:.01em;
+}
+.app.live :is(.scopeIntro, .decisionFocus, .well, .briefTitle) h2 {
+  font:720 clamp(21px, 2vw, 29px)/1.3 Manrope, sans-serif;
+  letter-spacing:-.03em;
+  overflow-wrap:anywhere;
+  text-wrap:pretty;
+}
+.app.live .requestLabel {
+  margin:5px 0 -4px;
+  color:var(--text);
+  font:700 16px/1.4 Manrope, sans-serif;
+  letter-spacing:normal;
+  text-transform:none;
+}
+.app.live .requestComposer .entry :is(textarea, input:not([type=file])),
+.app.live .decisionFocus textarea {
+  font:470 16px/1.55 Manrope, sans-serif;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.app.live .requestComposer .entry textarea {min-height:132px; resize:vertical}
+.app.live .requestActions .geminiOption p, .app.live .replyHint {
+  color:var(--sub);
+  font-size:14px;
+  line-height:1.55;
+}
+.app.live .requestActions .primary {min-height:50px; font-size:16px}
+.app.live .requestSamples {
+  display:grid;
+  gap:6px;
+  min-width:0;
+  padding-top:18px;
+  margin-top:6px;
+  border-top:1px solid var(--line);
+}
+.app.live .requestSamples .example {
+  justify-content:flex-start;
+  text-underline-offset:4px;
+  margin:0;
+}
+.requestSamples span {color:var(--sub); font-size:14px; margin-top:-7px}
+.app.live .requestSamples select {margin:7px 0 0; font-size:14px}
+.app.live .scopeRows li {font-size:16px; line-height:1.6}
+.app.live .scopeRows .sourceLink {font-size:14px}
+.app.live .questionDesk {display:grid; gap:16px; grid-template-columns:minmax(0, 1fr)}
+.app.live .decisionFocus {margin:0; padding:clamp(16px, 3vw, 32px)}
+.app.live .decisionFocus h2 {margin:10px 0; max-width:44ch}
+.app.live .decisionFocus .replyHint {margin:0 0 14px; max-width:65ch}
+.app.live .decisionOptions {display:flex; gap:8px; flex-wrap:wrap}
+.app.live .decisionOptions b {width:100%}
+.app.live .decisionOptions button {text-align:left; white-space:normal; overflow-wrap:anywhere}
+.app.live .finalBrief .briefTitle h2 {
+  font-size:clamp(28px, 3vw, 44px);
+  line-height:1.16;
+}
+.app.live .finalBrief .briefSectionHeading h3 {
+  font:740 clamp(20px, 1.65vw, 26px)/1.3 Manrope, sans-serif;
+  letter-spacing:-.028em;
+}
+.app.live .finalBrief .briefRows li, .app.live .finalBrief .paper p {
+  font:400 clamp(17px, 1.3vw, 20px)/1.65 Georgia, serif;
+  max-width:72ch;
+}
+@media (max-width:560px) {
+  .app.live .requestSamples select {font-size:16px}
+  .app.live .requestComposer .entry textarea {min-height:148px}
+  .app.live .decisionOptions button {width:100%; justify-content:flex-start}
+}
+.app.live .scopeIntro .nextDecision {margin-top:6px; text-align:left}
+.app.live .questionDesk > .row {margin:0; align-items:end}
+.app.live .questionDesk > .row select {margin-block:4px 0}
