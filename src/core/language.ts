@@ -62,6 +62,11 @@ export function readings(text: string): Reading[] {
     mode: R['mode'] = 'required',
     status: R['status'] = 'confirmed',
   ): Reading => ({ key, label, kind, mode, status })
+  // A currency after the amount is common in client messages. Match the
+  // entire constraint so an estimate, range or condition cannot set a cap.
+  if (!text.includes('?') &&
+    /^(?:(?:our|the) )?(?:maximum |project )?budget(?: is|:| of)?\s+\d+(?:,\d{3})*(?:\.\d{1,2})?\s+(?:INR|USD|GBP|EUR)$/i.test(sentence))
+    return [row('budget', text, 'constraint')]
   const dateDecision = sentence.match(lifecycle)
   if (dateDecision)
     return [

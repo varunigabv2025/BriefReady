@@ -77,8 +77,8 @@ export function EvidenceSignal({ version, step, sources, questions, checks, go }
       <button onClick={() => go(3)}>{questions} open question{questions === 1 ? '' : 's'}</button>
       <button onClick={() => go(5)}>{checks} completion check{checks === 1 ? '' : 's'}</button>
     </div> : <div className="signalIntro">
-      <strong>{sources ? sources + (sources === 1 ? ' source ready' : ' sources ready') : 'Follow the evidence'}</strong>
-      <span>Trace each requirement to the client’s words, resolve questions and export the brief.</span>
+      <strong>{sources ? sources + (sources === 1 ? ' source ready' : ' sources ready') : 'What happens next?'}</strong>
+      <span>Check each requirement against the original message. Answer open questions or save a draft brief.</span>
     </div>}
   </div>
 }

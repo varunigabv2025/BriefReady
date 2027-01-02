@@ -157,7 +157,12 @@ export function Overview({
       <div className="scopeIntro">
         <h2>{s.name}</h2>
         {objectives.length ? list(objectives) : (
-          <p>A project goal has yet to be confirmed from the request.</p>
+          <p>{features[0]?.label ?? 'A project goal has yet to be confirmed from the request.'}</p>
+        )}
+        {questions.length > 0 && (
+          <button className="link nextDecision" onClick={() => question(questions[0].id)}>
+            Review the first open question <ArrowUpRight size={16} aria-hidden="true" />
+          </button>
         )}
       </div>
 
